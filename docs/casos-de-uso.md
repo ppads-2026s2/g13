@@ -5,8 +5,12 @@
 | Identificador | UC01 |
 | :--- | :--- |
 | **Nome** | Autenticar Usuário |
-| **Atores** | Usuário (Aluno ou Professor) |
+| **Atores** | Usuário (Aluno, Professor ou Operador) |
 | **Objetivo** | Permitir que o usuário acesse o sistema de acordo com suas permissões. |
+| **Pré-condições** | O usuário deve possuir cadastro ativo no sistema. |
+| **Pós-condição** | O usuário é autenticado e redirecionado ao painel principal. |
+| **Pontos de Inclusão** | N/D |
+| **Pontos de Extensão** | N/D |
 
 | Fluxo Principal | |
 | :--- | :--- |
@@ -44,6 +48,10 @@
 | **Nome** | Realizar Check-in |
 | **Atores** | Participante ou Operador de Entrada |
 | **Objetivo** | Registrar a presença de um participante no evento. |
+| **Pré-condições** | O Operador deve estar logado e na tela de Check-in do evento ativo. |
+| **Pós-condição** | A presença do aluno é confirmada e o contador de ocupação é atualizado. |
+| **Pontos de Inclusão** | N/D |
+| **Pontos de Extensão** | N/D |
 
 | Fluxo Principal | |
 | :--- | :--- |
@@ -81,6 +89,10 @@
 | **Nome** | Criar Evento/Palestra |
 | **Atores** | Organizadora/Professor |
 | **Objetivo** | Cadastrar um novo evento no sistema. |
+| **Pré-condições** | O usuário deve estar logado com perfil de Professor/Organizadora. |
+| **Pós-condição** | O evento é salvo na base de dados e disponibilizado para inscrições. |
+| **Pontos de Inclusão** | N/D |
+| **Pontos de Extensão** | N/D |
 
 | Fluxo Principal | |
 | :--- | :--- |
@@ -100,12 +112,12 @@
 | Fluxo Alternativo: 7a. Fila de espera habilitada | |
 | :--- | :--- |
 | **Ações do Ator** | **Ações do Sistema** |
-| | 1. O Sistema permitirá inscrições após o preenchimento das vagas. |
+| | 1. O Sistema permitirá inscrições de excedentes na fila de espera após esgotar as vagas. |
 
 | Fluxo de Exceção: 9a. Campos obrigatórios vazios | |
 | :--- | :--- |
 | **Ações do Ator** | **Ações do Sistema** |
-| | 1. O Sistema solicita o preenchimento. |
+| | 1. O Sistema solicita o preenchimento destacando os campos vazios. |
 
 ---
 
@@ -116,6 +128,10 @@
 | **Nome** | Gerenciar Inscrições |
 | **Atores** | Organizadora/Professor |
 | **Objetivo** | Consultar e acompanhar os inscritos de uma palestra. |
+| **Pré-condições** | O evento deve estar previamente cadastrado no sistema. |
+| **Pós-condição** | N/D |
+| **Pontos de Inclusão** | N/D |
+| **Pontos de Extensão** | N/D |
 
 | Fluxo Principal | |
 | :--- | :--- |
@@ -132,12 +148,12 @@
 | Fluxo de Exceção: 2a. Nenhuma palestra selecionada | |
 | :--- | :--- |
 | **Ações do Ator** | **Ações do Sistema** |
-| | 1. O Sistema solicita a seleção de um evento. |
+| | 1. O Sistema solicita a seleção de um evento na lista suspensa. |
 
 | Fluxo de Exceção: 5a. Nenhum inscrito encontrado | |
 | :--- | :--- |
 | **Ações do Ator** | **Ações do Sistema** |
-| | 1. O Sistema informa que nenhum inscrito foi encontrado. |
+| | 1. O Sistema informa que nenhum inscrito foi encontrado na busca. |
 
 ---
 
@@ -148,6 +164,10 @@
 | **Nome** | Monitorar Presença |
 | **Atores** | Organizadora/Professor |
 | **Objetivo** | Acompanhar os check-ins realizados durante o evento. |
+| **Pré-condições** | O evento deve estar ocorrendo e com participantes realizando check-in. |
+| **Pós-condição** | N/D |
+| **Pontos de Inclusão** | N/D |
+| **Pontos de Extensão** | N/D |
 
 | Fluxo Principal | |
 | :--- | :--- |
@@ -162,7 +182,7 @@
 | Fluxo Alternativo: 4a. Novo check-in realizado | |
 | :--- | :--- |
 | **Ações do Ator** | **Ações do Sistema** |
-| | 1. O Sistema atualiza o contador e a lista em tempo real. |
+| | 1. O Sistema atualiza o contador e a lista automaticamente (tempo real). |
 
 ---
 
@@ -173,6 +193,10 @@
 | **Nome** | Enviar Evidências do Evento |
 | **Atores** | Organizadora/Professor |
 | **Objetivo** | Armazenar fotos e registros que comprovem a realização do evento. |
+| **Pré-condições** | O evento deve ter sido concluído. |
+| **Pós-condição** | Os arquivos de imagem são salvos no banco de dados vinculados ao evento. |
+| **Pontos de Inclusão** | N/D |
+| **Pontos de Extensão** | N/D |
 
 | Fluxo Principal | |
 | :--- | :--- |
@@ -187,18 +211,13 @@
 | Fluxo de Exceção: 3a. Arquivo não é uma imagem válida | |
 | :--- | :--- |
 | **Ações do Ator** | **Ações do Sistema** |
-| | 1. O Sistema rejeita o arquivo. |
+| | 1. O Sistema rejeita o arquivo e alerta sobre formatos permitidos. |
 
 | Fluxo Alternativo: 5a. Exclusão de foto incorreta | |
 | :--- | :--- |
 | **Ações do Ator** | **Ações do Sistema** |
 | 1. A Organizadora exclui a foto utilizando o ícone da lixeira. | |
 | | 2. O Sistema remove a foto da prévia. |
-
-| Fluxo de Exceção: 5b. Nenhuma foto adicionada | |
-| :--- | :--- |
-| **Ações do Ator** | **Ações do Sistema** |
-| | 1. O Sistema solicita que pelo menos uma evidência seja selecionada. |
 
 ---
 
@@ -209,6 +228,10 @@
 | **Nome** | Gerar Relatório |
 | **Atores** | Organizadora/Professor |
 | **Objetivo** | Gerar um relatório consolidado sobre os eventos. |
+| **Pré-condições** | O sistema deve possuir dados de eventos passados armazenados. |
+| **Pós-condição** | Um documento PDF com as métricas consolidadas é gerado. |
+| **Pontos de Inclusão** | N/D |
+| **Pontos de Extensão** | N/D |
 
 | Fluxo Principal | |
 | :--- | :--- |
@@ -220,17 +243,54 @@
 | 5. A Organizadora seleciona "GERAR RELATÓRIO (PDF)". | |
 | | 6. O Sistema gera o relatório e disponibiliza para download. |
 
-| Fluxo de Exceção: 2a. Data inicial não informada | |
+| Fluxo de Exceção: 2a. Datas inválidas | |
 | :--- | :--- |
 | **Ações do Ator** | **Ações do Sistema** |
-| | 1. O Sistema solicita o preenchimento. |
-
-| Fluxo de Exceção: 2b. Data final anterior à data inicial | |
-| :--- | :--- |
-| **Ações do Ator** | **Ações do Sistema** |
-| | 1. O Sistema informa que o período é inválido. |
+| | 1. O Sistema solicita o preenchimento ou informa que o período é inválido (ex: final anterior à inicial). |
 
 | Fluxo de Exceção: 3a. Não há eventos no período | |
 | :--- | :--- |
 | **Ações do Ator** | **Ações do Sistema** |
-| | 1. O Sistema informa que não existem dados para o relatório. |
+| | 1. O Sistema informa que não existem dados para o relatório no intervalo. |
+
+---
+
+## UC08 — Inscrever-se em Evento
+
+| Identificador | UC08 |
+| :--- | :--- |
+| **Nome** | Inscrever-se em Evento |
+| **Atores** | Aluno (Participante) |
+| **Objetivo** | Permitir que o aluno reserve uma vaga ou entre na fila de espera de uma palestra. |
+| **Pré-condições** | O aluno deve estar autenticado (UC01) e o evento deve ter vagas abertas ou fila habilitada. |
+| **Pós-condição** | O aluno consta na lista de inscritos ou na fila de espera do evento. |
+| **Pontos de Inclusão** | UC01 (Autenticar Usuário) |
+| **Pontos de Extensão** | N/D |
+
+| Fluxo Principal | |
+| :--- | :--- |
+| **Ações do Ator** | **Ações do Sistema** |
+| 1. O Aluno acessa o Painel de Eventos. | |
+| | 2. O Sistema exibe a lista de palestras disponíveis. |
+| 3. O Aluno seleciona um evento e clica em "INSCREVER-SE". | |
+| | 4. O Sistema valida o número de vagas restantes. |
+| | 5. O Sistema deduz uma vaga do total. |
+| | 6. O Sistema vincula o RA do aluno ao evento com status "Confirmado". |
+| | 7. O Sistema exibe a confirmação da inscrição. |
+
+| Fluxo Alternativo: 4a. Vagas esgotadas (Com Fila de Espera) | |
+| :--- | :--- |
+| **Ações do Ator** | **Ações do Sistema** |
+| | 1. O Sistema informa que as vagas esgotaram e exibe o botão "ENTRAR NA FILA DE ESPERA". |
+| 2. O Aluno clica em "ENTRAR NA FILA DE ESPERA". | |
+| | 3. O Sistema vincula o aluno com status "Fila" e informa a sua posição. |
+
+| Fluxo de Exceção: 4b. Vagas esgotadas (Sem Fila de Espera) | |
+| :--- | :--- |
+| **Ações do Ator** | **Ações do Sistema** |
+| | 1. O Sistema desabilita o botão de inscrição e exibe "Vagas Esgotadas". |
+
+| Fluxo de Exceção: 3a. Aluno já inscrito | |
+| :--- | :--- |
+| **Ações do Ator** | **Ações do Sistema** |
+| | 1. O Sistema detecta a inscrição prévia e exibe "Você já está inscrito neste evento". |
