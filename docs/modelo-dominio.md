@@ -1,4 +1,5 @@
 <img width="1354" height="1329" alt="modelo_de_dominio" src="https://github.com/user-attachments/assets/76037321-627f-4779-bbe1-0924a7452423" />
+
 ```text
 @startuml
 skinparam classAttributeIconSize 0
