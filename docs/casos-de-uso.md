@@ -1,4 +1,4 @@
-# Documento de Casos de Uso — Sistema Auditório Inteligente
+# Casos de Uso — Sistema Auditório Inteligente
 
 ## UC01 — Autenticar Usuário
 
