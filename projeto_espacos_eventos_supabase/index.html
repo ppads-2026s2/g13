@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gestão de Espaços e Eventos</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <div class="container">
+      <h1>Gestão de Espaços e Eventos</h1>
+      <p>Cadastro de espaços físicos, eventos e controle de conflitos de uso.</p>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="mensagem" class="mensagem" hidden></div>
+
+    <nav class="tabs">
+      <button class="tab-button active" data-tab="espacos">Espaços físicos</button>
+      <button class="tab-button" data-tab="eventos">Eventos</button>
+    </nav>
+
+    <section id="espacos" class="tab-content active">
+      <div class="card">
+        <h2 id="titulo-form-espaco">Cadastrar espaço</h2>
+        <form id="form-espaco">
+          <input type="hidden" id="espaco-id">
+
+          <div class="grid">
+            <label>
+              Endereço
+              <input id="endereco" type="text" required maxlength="200" placeholder="Ex.: Rua Haddock Lobo, 595">
+            </label>
+
+            <label>
+              Número do prédio
+              <input id="numero-predio" type="text" required maxlength="30" placeholder="Ex.: 1">
+            </label>
+
+            <label>
+              Sala
+              <input id="sala" type="text" required maxlength="50" placeholder="Ex.: 101">
+            </label>
+
+            <label>
+              Capacidade máxima
+              <input id="capacidade" type="number" min="1" required placeholder="Ex.: 50">
+            </label>
+          </div>
+
+          <div class="actions">
+            <button class="primary" type="submit">Salvar espaço</button>
+            <button class="secondary" type="button" id="cancelar-espaco" hidden>Cancelar edição</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="section-header">
+          <h2>Espaços cadastrados</h2>
+          <button class="secondary" id="atualizar-espacos">Atualizar</button>
+        </div>
+        <div id="lista-espacos" class="table-wrapper"></div>
+      </div>
+    </section>
+
+    <section id="eventos" class="tab-content">
+      <div class="card">
+        <h2 id="titulo-form-evento">Cadastrar evento</h2>
+        <form id="form-evento">
+          <input type="hidden" id="evento-id">
+
+          <div class="grid">
+            <label>
+              Nome do evento
+              <input id="nome-evento" type="text" required maxlength="150" placeholder="Ex.: Workshop de Java">
+            </label>
+
+            <label>
+              Espaço
+              <select id="espaco-evento" required>
+                <option value="">Selecione um espaço</option>
+              </select>
+            </label>
+
+            <label class="full">
+              Descrição
+              <textarea id="descricao-evento" rows="3" maxlength="500" placeholder="Descrição do evento"></textarea>
+            </label>
+
+            <label>
+              Data
+              <input id="data-evento" type="date" required>
+            </label>
+
+            <label>
+              Horário de início
+              <input id="inicio-evento" type="time" required>
+            </label>
+
+            <label>
+              Horário de término
+              <input id="fim-evento" type="time" required>
+            </label>
+          </div>
+
+          <div class="hint">
+            O sistema não permite cadastrar dois eventos no mesmo espaço em períodos que se sobreponham.
+          </div>
+
+          <div class="actions">
+            <button class="primary" type="submit">Salvar evento</button>
+            <button class="secondary" type="button" id="cancelar-evento" hidden>Cancelar edição</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="section-header">
+          <h2>Eventos cadastrados</h2>
+          <button class="secondary" id="atualizar-eventos">Atualizar</button>
+        </div>
+        <div id="lista-eventos" class="table-wrapper"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">Projeto acadêmico — HTML, CSS, JavaScript e Supabase</div>
+  </footer>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
