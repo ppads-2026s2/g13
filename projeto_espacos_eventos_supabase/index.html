@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Auditório Inteligente — Gestão de Espaços e Eventos</title>
+  <!-- Google Fonts: Montserrat -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Barra de Navegação Lateral (Sidebar) -->
+  <aside class="sidebar">
+    <div class="sidebar-icon hamburger">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+    </div>
+    <div class="sidebar-nav">
+      <button class="sidebar-btn active" title="Calendário / Eventos">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><path d="M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01M16 18h.01"/></svg>
+      </button>
+      <button class="sidebar-btn" title="Usuário">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      </button>
+      <button class="sidebar-btn" title="Gestão de Grupos">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-3-3.87"/><path d="M9 21v-2a4 4 0 0 1 3-3.87"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><circle cx="16" cy="3.13" r="3"/></svg>
+      </button>
+      <button class="sidebar-btn" title="Câmera">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+      </button>
+      <button class="sidebar-btn" title="Relatórios">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+      </button>
+      <button class="sidebar-btn" title="Aprovações">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+      </button>
+    </div>
+  </aside>
+
+  <!-- Área Principal de Conteúdo -->
+  <div class="main-wrapper">
+    <!-- Cabeçalho Superior -->
+    <header class="top-header">
+      <div class="header-brand">
+        <!-- Logo M (Mackenzie) em Vetor SVG -->
+        <svg class="brand-logo" viewBox="0 0 100 100" width="46" height="46">
+          <circle cx="50" cy="50" r="46" fill="#e31d23"/>
+          <circle cx="50" cy="50" r="36" fill="#ffffff"/>
+          <path d="M 26 73 V 28 H 38 L 50 53 L 62 28 H 74 V 73 H 62 V 43 L 52 64 H 48 L 38 43 V 73 Z" fill="#e31d23"/>
+        </svg>
+        <div class="brand-text">
+          <span class="title">AUDITÓRIO</span>
+          <span class="subtitle">INTELIGENTE</span>
+        </div>
+      </div>
+
+      <h1 class="page-title">GESTÃO DE ESPAÇOS E EVENTOS</h1>
+
+      <div class="user-profile">
+        <div class="avatar-icon">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="#9ba3af"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm0 14.2c-2.5 0-4.71-1.28-6-3.22.03-1.99 4-3.08 6-3.08 1.99 0 5.97 1.09 6 3.08-1.29 1.94-3.5 3.22-6 3.22z"/></svg>
+        </div>
+        <span class="user-name">PROF. KASSIA</span>
+      </div>
+    </header>
+
+    <!-- Conteúdo do Painel -->
+    <main class="content-container">
+      <div id="mensagem" class="mensagem" hidden></div>
+
+      <!-- Abas de Navegação -->
+      <nav class="tabs-container">
+        <button class="tab-button active" data-tab="espacos">Espaços físicos</button>
+        <button class="tab-button" data-tab="eventos">Eventos</button>
+      </nav>
+
+      <!-- Aba: Espaços Físicos -->
+      <section id="espacos" class="tab-content active">
+        <div class="card shadow-card">
+          <h2 id="titulo-form-espaco">CADASTRAR ESPAÇO</h2>
+          <form id="form-espaco">
+            <input type="hidden" id="espaco-id">
+
+            <div class="form-grid">
+              <label class="form-group full-width">
+                <span class="label-text">ENDEREÇO</span>
+                <input id="endereco" type="text" required maxlength="200" placeholder="Ex.: Rua Haddock Lobo, 595" class="custom-input">
+              </label>
+
+              <label class="form-group">
+                <span class="label-text">NÚMERO DO PRÉDIO</span>
+                <input id="numero-predio" type="text" required maxlength="30" placeholder="Ex.: 1" class="custom-input">
+              </label>
+
+              <label class="form-group">
+                <span class="label-text">SALA</span>
+                <input id="sala" type="text" required maxlength="50" placeholder="Ex.: 101" class="custom-input">
+              </label>
+
+              <label class="form-group">
+                <span class="label-text">CAPACIDADE MÁXIMA</span>
+                <input id="capacidade" type="number" min="1" required placeholder="Ex.: 50" class="custom-input">
+              </label>
+            </div>
+
+            <div class="form-actions">
+              <button class="btn-red" type="submit">SALVAR ESPAÇO</button>
+              <button class="btn-outline" type="button" id="cancelar-espaco" hidden>CANCELAR EDIÇÃO</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card shadow-card">
+          <div class="section-header">
+            <h2>ESPAÇOS CADASTRADOS</h2>
+            <button class="btn-small-outline" id="atualizar-espacos">Atualizar</button>
+          </div>
+          <div id="lista-espacos" class="table-responsive"></div>
+        </div>
+      </section>
+
+      <!-- Aba: Eventos -->
+      <section id="eventos" class="tab-content">
+        <div class="card shadow-card">
+          <h2 id="titulo-form-evento">CADASTRAR EVENTO</h2>
+          <form id="form-evento">
+            <input type="hidden" id="evento-id">
+
+            <div class="form-grid">
+              <label class="form-group">
+                <span class="label-text">TÍTULO DO EVENTO</span>
+                <input id="nome-evento" type="text" required maxlength="150" placeholder="Ex.: Workshop de Java" class="custom-input">
+              </label>
+
+              <label class="form-group">
+                <span class="label-text">ESPAÇO</span>
+                <select id="espaco-evento" class="custom-input" required>
+                  <option value="">Selecione um espaço</option>
+                </select>
+              </label>
+
+              <label class="form-group full-width">
+                <span class="label-text">DESCRIÇÃO</span>
+                <textarea id="descricao-evento" rows="3" maxlength="500" placeholder="Descrição do evento" class="custom-input custom-textarea"></textarea>
+              </label>
+
+              <label class="form-group">
+                <span class="label-text">DATA</span>
+                <input id="data-evento" type="date" required class="custom-input">
+              </label>
+
+              <label class="form-group">
+                <span class="label-text">HORÁRIO DE INÍCIO</span>
+                <input id="inicio-evento" type="time" required class="custom-input">
+              </label>
+
+              <label class="form-group">
+                <span class="label-text">HORÁRIO DE TÉRMINO</span>
+                <input id="fim-evento" type="time" required class="custom-input">
+              </label>
+            </div>
+
+            <div class="hint-box">
+              O sistema não permite cadastrar dois eventos no mesmo espaço em períodos que se sobreponham.
+            </div>
+
+            <div class="form-actions">
+              <button class="btn-red" type="submit">SALVAR EVENTO</button>
+              <button class="btn-outline" type="button" id="cancelar-evento" hidden>CANCELAR EDIÇÃO</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card shadow-card">
+          <div class="section-header">
+            <h2>EVENTOS CADASTRADOS</h2>
+            <button class="btn-small-outline" id="atualizar-eventos">Atualizar</button>
+          </div>
+          <div id="lista-eventos" class="table-responsive"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Rodapé -->
+    <footer class="app-footer">
+      Projeto acadêmico — HTML, CSS, JavaScript e Supabase
+    </footer>
+  </div>
+
+  <!-- SCRIPT DE EXECUÇÃO DO PROJETO -->
+  <script type="module" src="app.js"></script>
+</body>
+</html>
