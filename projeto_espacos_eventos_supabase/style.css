@@ -1,0 +1,457 @@
+/* ============================================================
+   ESTILOS — PADRÃO AUDITÓRIO INTELIGENTE / MACKENZIE
+   ============================================================ */
+
+:root {
+  --primary-red: #e31d23;
+  --primary-red-hover: #c41318;
+  --bg-main: #f0f2f5;
+  --card-bg: #eef0f3;
+  --text-dark: #1a1a1a;
+  --text-muted: #555555;
+  --input-bg: #ffffff;
+  --border-color: #000000;
+  --sidebar-bg: #e6e8ec;
+  --sidebar-active: #d0d4dc;
+  --font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  font-family: var(--font-family);
+  background-color: var(--bg-main);
+  color: var(--text-dark);
+  display: flex;
+  min-height: 100vh;
+}
+
+/* ------------------------------------------------------------
+   SIDEBAR (Navegação Esquerda)
+   ------------------------------------------------------------ */
+.sidebar {
+  width: 65px;
+  background-color: var(--sidebar-bg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  border-right: 1px solid #d8dbe0;
+  flex-shrink: 0;
+}
+
+.sidebar-icon.hamburger {
+  width: 100%;
+  height: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #333;
+  cursor: pointer;
+  border-bottom: 1px solid #d8dbe0;
+}
+
+.sidebar-nav {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  margin-top: 10px;
+}
+
+.sidebar-btn {
+  background: transparent;
+  border: none;
+  width: 100%;
+  height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #4a4a4a;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.sidebar-btn:hover {
+  background-color: #dce0e6;
+}
+
+.sidebar-btn.active {
+  background-color: var(--sidebar-active);
+  color: #000;
+  border-left: 4px solid var(--primary-red);
+}
+
+/* ------------------------------------------------------------
+   MAIN WRAPPER & TOP HEADER
+   ------------------------------------------------------------ */
+.main-wrapper {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.top-header {
+  background: #ffffff;
+  height: 70px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 30px;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+  border-bottom: 2px solid #e0e0e0;
+}
+
+.header-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.brand-text {
+  display: flex;
+  flex-direction: column;
+  font-weight: 800;
+  line-height: 1.1;
+  font-size: 13px;
+  color: #000;
+}
+
+.brand-text .title {
+  letter-spacing: 0.5px;
+}
+
+.brand-text .subtitle {
+  letter-spacing: 0.5px;
+}
+
+.page-title {
+  font-size: 20px;
+  font-weight: 800;
+  margin: 0;
+  letter-spacing: 0.5px;
+  color: #000;
+}
+
+.user-profile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.user-name {
+  font-weight: 800;
+  font-size: 14px;
+  color: #000;
+  letter-spacing: 0.5px;
+}
+
+/* ------------------------------------------------------------
+   CONTEÚDO PRINCIPAL
+   ------------------------------------------------------------ */
+.content-container {
+  max-width: 1100px;
+  width: 92%;
+  margin: 30px auto;
+  flex: 1;
+}
+
+/* Abas */
+.tabs-container {
+  display: flex;
+  background-color: #dbe0e6;
+  border-radius: 20px;
+  padding: 4px;
+  width: fit-content;
+  margin-bottom: 25px;
+}
+
+.tab-button {
+  background: transparent;
+  border: none;
+  padding: 10px 28px;
+  font-family: inherit;
+  font-weight: 700;
+  font-size: 15px;
+  border-radius: 18px;
+  cursor: pointer;
+  color: #333;
+  transition: all 0.2s ease;
+}
+
+.tab-button.active {
+  background-color: var(--primary-red);
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(227, 29, 35, 0.3);
+}
+
+.tab-content {
+  display: none;
+}
+
+.tab-content.active {
+  display: block;
+}
+
+/* Cards (Caixas em Cinza do Protótipo) */
+.card {
+  background-color: var(--card-bg);
+  border-radius: 24px;
+  padding: 28px 32px;
+  margin-bottom: 25px;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.04);
+}
+
+.card h2 {
+  font-size: 16px;
+  font-weight: 800;
+  margin-top: 0;
+  margin-bottom: 22px;
+  letter-spacing: 0.5px;
+  color: #000;
+}
+
+/* Formulário e Grid */
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 18px 24px;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.form-group.full-width {
+  grid-column: 1 / -1;
+}
+
+.label-text {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  color: #000;
+}
+
+/* Campos de Entrada (Inputs com cantos pílula e borda preta) */
+.custom-input {
+  width: 100%;
+  border: 1.5px solid var(--border-color);
+  border-radius: 16px;
+  padding: 12px 18px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  background-color: var(--input-bg);
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.custom-input:focus {
+  border-color: var(--primary-red);
+  box-shadow: 0 0 0 3px rgba(227, 29, 35, 0.15);
+}
+
+.custom-textarea {
+  border-radius: 16px;
+  resize: vertical;
+}
+
+/* Botões */
+.form-actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 25px;
+}
+
+.btn-red {
+  background-color: var(--primary-red);
+  color: #ffffff;
+  border: none;
+  padding: 12px 36px;
+  font-family: inherit;
+  font-weight: 800;
+  font-size: 14px;
+  letter-spacing: 0.5px;
+  border-radius: 20px;
+  cursor: pointer;
+  transition: background-color 0.2s, transform 0.1s;
+}
+
+.btn-red:hover {
+  background-color: var(--primary-red-hover);
+}
+
+.btn-red:active {
+  transform: scale(0.98);
+}
+
+.btn-outline {
+  background-color: #ffffff;
+  color: #000000;
+  border: 1.5px solid #000000;
+  padding: 12px 28px;
+  font-family: inherit;
+  font-weight: 700;
+  font-size: 14px;
+  border-radius: 20px;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.btn-outline:hover {
+  background-color: #f0f0f0;
+}
+
+.btn-small-outline {
+  background: #ffffff;
+  border: 1.5px solid #000000;
+  border-radius: 14px;
+  padding: 6px 14px;
+  font-family: inherit;
+  font-weight: 700;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.btn-small-outline:hover {
+  background: #f0f0f0;
+}
+
+/* Notificações e Dicas */
+.hint-box {
+  margin-top: 18px;
+  padding: 12px 16px;
+  background-color: #ffffff;
+  border-left: 4px solid var(--primary-red);
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #444;
+}
+
+.mensagem {
+  padding: 14px 18px;
+  border-radius: 12px;
+  margin-bottom: 20px;
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.mensagem.sucesso {
+  background-color: #d1fae5;
+  color: #065f46;
+  border: 1px solid #a7f3d0;
+}
+
+.mensagem.erro {
+  background-color: #fee2e2;
+  color: #991b1b;
+  border: 1px solid #fca5a5;
+}
+
+/* Tabelas e Listagem */
+.section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.section-header h2 {
+  margin-bottom: 0;
+}
+
+.table-responsive {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 10px;
+  background: #ffffff;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+th, td {
+  padding: 12px 16px;
+  text-align: left;
+  border-bottom: 1px solid #e5e7eb;
+  font-size: 14px;
+}
+
+th {
+  background-color: #f8fafc;
+  font-weight: 800;
+  font-size: 12px;
+  letter-spacing: 0.5px;
+  color: #000;
+}
+
+.actions-cell {
+  white-space: nowrap;
+}
+
+.actions-cell button {
+  margin-right: 6px;
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  border: none;
+}
+
+.actions-cell .small {
+  background-color: #e5e7eb;
+  color: #1f2937;
+}
+
+.actions-cell .danger {
+  background-color: #dc2626;
+  color: #ffffff;
+}
+
+.vazio {
+  padding: 24px;
+  text-align: center;
+  color: var(--text-muted);
+  background: #ffffff;
+  border-radius: 12px;
+  font-weight: 500;
+}
+
+/* Footer */
+.app-footer {
+  text-align: center;
+  padding: 20px;
+  color: #777;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+/* Responsividade */
+@media (max-width: 850px) {
+  .top-header {
+    flex-direction: column;
+    height: auto;
+    padding: 15px;
+    gap: 12px;
+    text-align: center;
+  }
+
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .content-container {
+    margin: 15px auto;
+  }
+}
