@@ -17,6 +17,7 @@
 --   RN04 - Sem vagas, a inscrição vai para a fila de espera (se a sessão permitir)
 --   RN05 - A promoção da fila respeita a ordem de entrada
 --   RN06 - Um participante não pode ter duas inscrições ativas na mesma sessão
+--   RN12 - Um participante não pode se inscrever em sessões diferentes com horários sobrepostos
 --   Permissões: organizador gerencia espaços/eventos/sessões/inscrições;
 --               participante consulta o catálogo e gerencia as próprias inscrições
 --
@@ -579,10 +580,15 @@ declare
   v_status text;
   v_id bigint;
   v_posicao integer;
+  v_conflito record;
 begin
   if v_uid is null then
     raise exception 'Faça login para se inscrever.' using errcode = '28000';
   end if;
+
+  -- Uma inscrição por vez para cada participante: evita que duas inscrições
+  -- simultâneas do mesmo aluno, em sessões no mesmo horário, passem juntas (RN12)
+  perform pg_advisory_xact_lock(hashtext('inscricao:' || v_uid::text));
 
   if not exists (select 1 from public.perfis where id = v_uid) then
     raise exception 'Perfil de usuário não encontrado.' using errcode = 'P0001';
@@ -608,6 +614,28 @@ begin
       and status in ('confirmada', 'fila')
   ) then
     raise exception 'Você já está inscrito nesta sessão.' using errcode = 'P0001';
+  end if;
+
+  -- RN12: o participante não pode ter inscrições ativas (confirmadas ou na fila)
+  -- em sessões diferentes no mesmo dia com horários sobrepostos
+  select s.titulo, s.horario_inicio, s.horario_fim into v_conflito
+  from public.inscricoes i
+  join public.sessoes s on s.id = i.sessao_id
+  where i.participante_id = v_uid
+    and i.status in ('confirmada', 'fila')
+    and s.id <> p_sessao_id
+    and s.data = v_sessao.data
+    and s.horario_inicio < v_sessao.horario_fim
+    and s.horario_fim > v_sessao.horario_inicio
+  order by s.horario_inicio
+  limit 1;
+
+  if found then
+    raise exception 'Conflito de horário: você já está inscrito em "%" (% às %) no mesmo dia e horário.',
+      v_conflito.titulo,
+      to_char(v_conflito.horario_inicio, 'HH24:MI'),
+      to_char(v_conflito.horario_fim, 'HH24:MI')
+      using errcode = 'P0001';
   end if;
 
   select count(*) into v_confirmadas
