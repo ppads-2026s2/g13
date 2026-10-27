@@ -208,6 +208,7 @@ Plataformas existentes que serviram de inspiração para a solução:
 | **RN09** | Somente participantes com presença registrada podem receber certificado e entrar na lista de AC/APO. |
 | **RN10** | Cada certificado deve possuir um identificador único que permita sua conferência posterior. |
 | **RN11** | Voluntários registrados em um evento também devem constar na geração de horas de atividades complementares. |
+| **RN12** | Um participante não pode ter inscrições ativas (confirmadas ou em fila de espera) em atividades diferentes no mesmo dia com horários sobrepostos. |
 
 ### 2.3 Fora do escopo
 
