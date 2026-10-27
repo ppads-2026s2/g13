@@ -1,0 +1,1405 @@
+/* ============================================================
+   ESTILOS — PADRÃO AUDITÓRIO INTELIGENTE / MACKENZIE
+   ============================================================ */
+
+:root {
+  --primary-red: #e31d23;
+  --primary-red-hover: #c41318;
+  --bg-main: #f0f2f5;
+  --card-bg: #ffffff;
+  --card-border: #e3e6eb;
+  --input-border: #c3c9d2;
+  --sidebar-largura: 236px;
+  --sidebar-recolhida: 72px;
+  --text-dark: #1a1a1a;
+  --text-muted: #555555;
+  --input-bg: #ffffff;
+  --border-color: #000000;
+  --sidebar-bg: #e6e8ec;
+  --sidebar-active: #d0d4dc;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  font-family: var(--font-family);
+  background-color: var(--bg-main);
+  color: var(--text-dark);
+  display: flex;
+  min-height: 100vh;
+}
+
+/* ------------------------------------------------------------
+   MENU LATERAL (Sidebar)
+   - expandido: ícones + nomes; recolhido (body.menu-recolhido): só ícones
+   - celular: abre por cima da tela (.aberta)
+   ------------------------------------------------------------ */
+.sidebar {
+  width: var(--sidebar-largura);
+  background-color: var(--sidebar-bg);
+  border-right: 1px solid #d8dbe0;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+  overflow-x: hidden;
+  transition: width 0.3s var(--ease);
+  z-index: 30;
+}
+
+.sidebar-toggle,
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  border: none;
+  background: transparent;
+  font-family: inherit;
+  color: #3a3f47;
+  cursor: pointer;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.sidebar-toggle svg,
+.nav-item svg {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+}
+
+.sidebar-toggle {
+  height: 70px;
+  padding: 0 25px;
+  border-bottom: 1px solid #d8dbe0;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+.sidebar-toggle:hover {
+  background-color: #dce0e6;
+}
+
+.sidebar-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 10px 20px;
+}
+
+.nav-grupo {
+  margin: 14px 0 6px;
+  padding: 0 15px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: #8a909a;
+  white-space: nowrap;
+}
+
+.nav-grupo:first-child {
+  margin-top: 4px;
+}
+
+.nav-item {
+  position: relative;
+  height: 46px;
+  padding: 0 15px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 700;
+  transition: background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease;
+}
+
+.nav-item:active {
+  transform: scale(0.97);
+}
+
+.nav-item svg {
+  transition: transform 0.2s var(--ease);
+}
+
+.nav-item:hover svg {
+  transform: translateX(2px);
+}
+
+.nav-label {
+  display: inline-block;
+  max-width: 180px;
+  overflow: hidden;
+  opacity: 1;
+  transition: opacity 0.2s ease, max-width 0.3s var(--ease);
+}
+
+.nav-item:hover {
+  background-color: #dce0e6;
+  color: #000;
+}
+
+.nav-item.active {
+  background-color: #ffffff;
+  color: var(--primary-red);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+}
+
+.nav-item::before {
+  content: "";
+  position: absolute;
+  left: -10px;
+  top: 50%;
+  height: 26px;
+  width: 4px;
+  border-radius: 0 4px 4px 0;
+  background-color: var(--primary-red);
+  transform: translateY(-50%) scaleY(0);
+  transition: transform 0.25s var(--ease);
+}
+
+.nav-item.active::before {
+  transform: translateY(-50%) scaleY(1);
+}
+
+.nav-item:focus-visible,
+.sidebar-toggle:focus-visible,
+.menu-mobile:focus-visible {
+  outline: 2px solid var(--primary-red);
+  outline-offset: -2px;
+}
+
+/* Menu recolhido (só ícones) */
+body.menu-recolhido .sidebar {
+  width: var(--sidebar-recolhida);
+}
+
+/* Os ícones não mudam de lugar: os nomes somem suavemente e o título do
+   grupo vira uma linha divisória, sem a lista "pular" */
+body.menu-recolhido .nav-label {
+  max-width: 0;
+  opacity: 0;
+}
+
+.nav-grupo {
+  position: relative;
+  transition: color 0.2s ease;
+}
+
+.nav-grupo::after {
+  content: "";
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  top: 50%;
+  height: 1px;
+  background-color: #cfd3da;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+body.menu-recolhido .nav-grupo {
+  color: transparent;
+}
+
+body.menu-recolhido .nav-grupo:not(:first-child)::after {
+  opacity: 1;
+}
+
+/* Botão de menu do cabeçalho (só no celular) e fundo escurecido */
+.menu-mobile {
+  display: none;
+  border: none;
+  background: transparent;
+  color: #222;
+  padding: 6px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.sidebar-fundo {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.35);
+  z-index: 25;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.3s ease, visibility 0.3s;
+}
+
+.sidebar-fundo.visivel {
+  opacity: 1;
+  visibility: visible;
+}
+
+@media (min-width: 851px) {
+  .sidebar-fundo {
+    display: none;
+  }
+}
+
+/* ------------------------------------------------------------
+   MAIN WRAPPER & TOP HEADER
+   ------------------------------------------------------------ */
+.main-wrapper {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.top-header {
+  background: #ffffff;
+  height: 70px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 30px;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+  border-bottom: 2px solid #e0e0e0;
+}
+
+.header-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.brand-text {
+  display: flex;
+  flex-direction: column;
+  font-weight: 800;
+  line-height: 1.1;
+  font-size: 13px;
+  color: #000;
+}
+
+.brand-text .title {
+  letter-spacing: 0.5px;
+}
+
+.brand-text .subtitle {
+  letter-spacing: 0.5px;
+}
+
+.page-title {
+  font-size: 20px;
+  font-weight: 800;
+  margin: 0;
+  letter-spacing: 0.5px;
+  color: #000;
+}
+
+.user-profile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.user-name {
+  font-weight: 800;
+  font-size: 14px;
+  color: #000;
+  letter-spacing: 0.5px;
+}
+
+/* ------------------------------------------------------------
+   CONTEÚDO PRINCIPAL
+   ------------------------------------------------------------ */
+.content-container {
+  max-width: 1180px;
+  width: 92%;
+  margin: 30px auto;
+  flex: 1;
+}
+
+.tab-content {
+  display: none;
+}
+
+.tab-content.active {
+  display: block;
+  animation: aparecer 0.35s var(--ease);
+}
+
+@keyframes aparecer {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* Cards (Caixas em Cinza do Protótipo) */
+.card {
+  background-color: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: 20px;
+  padding: 28px 32px;
+  margin-bottom: 24px;
+  box-shadow: 0 2px 10px rgba(16, 24, 40, 0.04);
+}
+
+.card h2 {
+  font-size: 16px;
+  font-weight: 800;
+  margin-top: 0;
+  margin-bottom: 22px;
+  letter-spacing: 0.5px;
+  color: #000;
+}
+
+/* Formulário e Grid */
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 18px 24px;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.form-group.full-width {
+  grid-column: 1 / -1;
+}
+
+/* Formulário dividido em etapas numeradas (ex.: cadastro de sessão) */
+.form-secao {
+  border: none;
+  margin: 0 0 8px;
+  padding: 0 0 22px;
+  border-bottom: 1px solid var(--card-border);
+  min-width: 0;
+}
+
+.form-secao + .form-secao {
+  margin-top: 20px;
+}
+
+.form-secao:last-of-type {
+  border-bottom: none;
+  padding-bottom: 6px;
+}
+
+.form-secao-titulo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0;
+  margin-bottom: 16px;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: #333;
+}
+
+.form-secao-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background-color: var(--primary-red);
+  color: #fff;
+  font-size: 12px;
+}
+
+.grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px 22px;
+  align-items: start;
+}
+
+.grid-2-1 {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 16px 22px;
+  align-items: start;
+}
+
+/* Linha com 3 campos (data / início / término) ocupando toda a largura */
+.form-row-3 {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 18px 24px;
+}
+
+.label-text {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  color: #000;
+}
+
+/* Campos de Entrada (Inputs com cantos pílula e borda preta) */
+.custom-input {
+  width: 100%;
+  border: 1.5px solid var(--input-border);
+  border-radius: 12px;
+  padding: 11px 16px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  background-color: var(--input-bg);
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.custom-input:hover:not(:disabled):not(:focus) {
+  border-color: #8f97a3;
+}
+
+.custom-input:disabled {
+  background-color: #f3f4f6;
+  color: #8a909a;
+  cursor: not-allowed;
+}
+
+.custom-input:focus {
+  border-color: var(--primary-red);
+  box-shadow: 0 0 0 3px rgba(227, 29, 35, 0.15);
+}
+
+.custom-textarea {
+  border-radius: 12px;
+  resize: vertical;
+}
+
+/* Dica abaixo do campo (período do evento, capacidade do espaço) */
+.field-hint {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  min-height: 15px;
+}
+
+.field-hint.alerta {
+  color: #991b1b;
+}
+
+/* Botões */
+.form-actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 25px;
+}
+
+.btn-red {
+  background-color: var(--primary-red);
+  color: #ffffff;
+  border: none;
+  padding: 12px 36px;
+  font-family: inherit;
+  font-weight: 800;
+  font-size: 14px;
+  letter-spacing: 0.5px;
+  border-radius: 20px;
+  cursor: pointer;
+  transition: background-color 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease;
+}
+
+.btn-red:hover {
+  background-color: var(--primary-red-hover);
+}
+
+.btn-red:active {
+  transform: scale(0.98);
+}
+
+.btn-outline {
+  background-color: #ffffff;
+  color: #000000;
+  border: 1.5px solid #000000;
+  padding: 12px 28px;
+  font-family: inherit;
+  font-weight: 700;
+  font-size: 14px;
+  border-radius: 20px;
+  cursor: pointer;
+  transition: background-color 0.2s ease, transform 0.15s ease;
+}
+
+.btn-outline:active,
+.btn-small-outline:active,
+.actions-cell button:active {
+  transform: scale(0.97);
+}
+
+.btn-outline:hover {
+  background-color: #f0f0f0;
+}
+
+.btn-small-outline {
+  background: #ffffff;
+  border: 1.5px solid #000000;
+  border-radius: 14px;
+  padding: 6px 14px;
+  font-family: inherit;
+  font-weight: 700;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.btn-small-outline:hover {
+  background: #f0f0f0;
+}
+
+/* Notificações e Dicas */
+.hint-box {
+  margin-top: 18px;
+  padding: 12px 16px;
+  background-color: #ffffff;
+  border-left: 4px solid var(--primary-red);
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #444;
+}
+
+/* Ocupação do espaço na data escolhida (formulário de sessão) */
+.agenda-box {
+  margin-top: 18px;
+  padding: 14px 18px;
+  background-color: #ffffff;
+  border: 1.5px solid #000000;
+  border-radius: 16px;
+  font-size: 13px;
+}
+
+.agenda-titulo {
+  margin: 0 0 8px;
+  font-weight: 800;
+  font-size: 12px;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+.agenda-livre {
+  margin: 0;
+  font-weight: 600;
+  color: #065f46;
+}
+
+.agenda-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.agenda-item {
+  padding: 8px 12px;
+  border-radius: 10px;
+  background-color: #f1f2f4;
+  font-weight: 500;
+}
+
+.agenda-item.conflito {
+  background-color: #fee2e2;
+  color: #991b1b;
+}
+
+.agenda-item.edicao {
+  border: 1.5px dashed #9ca3af;
+}
+
+.agenda-tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 8px;
+  border-radius: 10px;
+  background-color: #e5e7eb;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.agenda-tag.conflito {
+  background-color: var(--primary-red);
+  color: #ffffff;
+}
+
+.agenda-alerta {
+  margin: 10px 0 0;
+  font-weight: 700;
+  color: #991b1b;
+}
+
+/* Avisos (sucesso / aviso / erro) */
+.mensagem {
+  position: relative;
+  z-index: 10;
+  padding: 14px 18px;
+  border-radius: 12px;
+  margin-bottom: 20px;
+  font-weight: 700;
+  font-size: 14px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+}
+
+.mensagem.sucesso {
+  background-color: #d1fae5;
+  color: #065f46;
+  border: 1px solid #a7f3d0;
+}
+
+.mensagem.aviso {
+  background-color: #fef3c7;
+  color: #92400e;
+  border: 1px solid #fcd34d;
+}
+
+.mensagem.erro {
+  background-color: #fee2e2;
+  color: #991b1b;
+  border: 1px solid #fca5a5;
+}
+
+/* Na tela principal o aviso flutua no canto superior direito: entra deslizando,
+   some sozinho e não empurra o conteúdo da página */
+#mensagem {
+  position: fixed;
+  top: 84px;
+  right: 24px;
+  width: min(420px, calc(100vw - 32px));
+  margin: 0;
+  z-index: 50;
+  cursor: pointer;
+  box-shadow: 0 10px 30px rgba(16, 24, 40, 0.14);
+}
+
+.mensagem.entrando {
+  animation: avisoEntrar 0.35s var(--ease);
+}
+
+.mensagem.saindo {
+  animation: avisoSair 0.25s ease forwards;
+}
+
+@keyframes avisoEntrar {
+  from { opacity: 0; transform: translateY(-10px) scale(0.98); }
+  to   { opacity: 1; transform: none; }
+}
+
+@keyframes avisoSair {
+  to { opacity: 0; transform: translateY(-8px) scale(0.98); }
+}
+
+/* Quadros que aparecem durante o preenchimento (ocupação do espaço) */
+.agenda-box:not([hidden]) {
+  animation: aparecer 0.3s var(--ease);
+}
+
+/* Tabelas e Listagem */
+.section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.section-header h2 {
+  margin-bottom: 0;
+}
+
+.section-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* Select compacto no mesmo padrão do botão "Atualizar" */
+.filter-select {
+  background: #ffffff;
+  border: 1.5px solid #000000;
+  border-radius: 14px;
+  padding: 6px 14px;
+  font-family: inherit;
+  font-weight: 700;
+  font-size: 12px;
+  cursor: pointer;
+  outline: none;
+  max-width: 260px;
+}
+
+.filter-select:focus {
+  border-color: var(--primary-red);
+  box-shadow: 0 0 0 3px rgba(227, 29, 35, 0.15);
+}
+
+.table-responsive {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 10px;
+  background: #ffffff;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+th, td {
+  padding: 12px 16px;
+  text-align: left;
+  border-bottom: 1px solid #e5e7eb;
+  font-size: 14px;
+}
+
+th {
+  background-color: #f8fafc;
+  font-weight: 800;
+  font-size: 12px;
+  letter-spacing: 0.5px;
+  color: #000;
+}
+
+.texto-secundario {
+  color: #666;
+}
+
+/* Contador de sessões na tabela de eventos */
+.badge {
+  display: inline-block;
+  min-width: 28px;
+  padding: 3px 10px;
+  border-radius: 12px;
+  background-color: #f1f2f4;
+  border: 1.5px solid #000000;
+  font-size: 12px;
+  font-weight: 800;
+  text-align: center;
+}
+
+.badge.vazio-badge {
+  border-color: #c4c8cf;
+  color: #888;
+}
+
+.actions-cell {
+  white-space: nowrap;
+}
+
+.actions-cell button {
+  margin-right: 6px;
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  border: none;
+}
+
+.actions-cell .small {
+  background-color: #e5e7eb;
+  color: #1f2937;
+}
+
+.actions-cell .primary {
+  background-color: var(--primary-red);
+  color: #ffffff;
+}
+
+.actions-cell .primary:hover {
+  background-color: var(--primary-red-hover);
+}
+
+.actions-cell .danger {
+  background-color: #dc2626;
+  color: #ffffff;
+}
+
+.vazio {
+  padding: 24px;
+  text-align: center;
+  color: var(--text-muted);
+  background: #ffffff;
+  border-radius: 12px;
+  font-weight: 500;
+}
+
+/* Footer */
+.app-footer {
+  text-align: center;
+  padding: 20px;
+  color: #777;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+/* Responsividade */
+@media (max-width: 850px) {
+  .top-header {
+    flex-direction: column;
+    height: auto;
+    padding: 15px;
+    gap: 12px;
+    text-align: center;
+  }
+
+  .form-grid,
+  .form-row-3,
+  .grid-3,
+  .grid-2-1 {
+    grid-template-columns: 1fr;
+  }
+
+  /* Menu lateral vira gaveta que abre por cima da tela */
+  .sidebar,
+  body.menu-recolhido .sidebar {
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: var(--sidebar-largura);
+    transform: translateX(-100%);
+    transition: transform 0.3s var(--ease), box-shadow 0.3s ease;
+  }
+
+  .sidebar.aberta {
+    transform: translateX(0);
+    box-shadow: 4px 0 18px rgba(0, 0, 0, 0.15);
+  }
+
+  /* No celular o menu sempre mostra os nomes, mesmo se foi recolhido no computador */
+  body.menu-recolhido .nav-label {
+    max-width: 180px;
+    opacity: 1;
+  }
+
+  body.menu-recolhido .nav-grupo {
+    color: #8a909a;
+  }
+
+  body.menu-recolhido .nav-grupo:not(:first-child)::after {
+    opacity: 0;
+  }
+
+  .menu-mobile {
+    display: inline-flex;
+    position: absolute;
+    left: 12px;
+    top: 14px;
+  }
+
+  .top-header {
+    position: relative;
+  }
+
+  .content-container {
+    margin: 15px auto;
+  }
+
+}
+
+/* ============================================================
+   SPRINT 3 — AUTENTICAÇÃO, CATÁLOGO E INSCRIÇÕES
+   ============================================================ */
+
+[hidden] {
+  display: none !important;
+}
+
+.app-shell {
+  display: flex;
+  width: 100%;
+  min-height: 100vh;
+}
+
+.tela-carregando {
+  width: 100%;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+/* ---------- Tela de login / cadastro ---------- */
+.auth-wrapper {
+  width: 100%;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 32px 16px;
+  background:
+    linear-gradient(rgba(240, 242, 245, 0.92), rgba(240, 242, 245, 0.92)),
+    repeating-linear-gradient(90deg, #e2e5ea 0 1px, transparent 1px 48px),
+    repeating-linear-gradient(0deg, #e2e5ea 0 1px, transparent 1px 48px);
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 440px;
+  background-color: var(--card-bg);
+  border-radius: 24px;
+  padding: 32px;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.08);
+}
+
+.auth-marca {
+  text-align: center;
+  margin-bottom: 22px;
+}
+
+.auth-marca h1 {
+  margin: 10px 0 4px;
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: 0.5px;
+}
+
+.auth-marca p {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0.5px;
+}
+
+.auth-abas {
+  display: flex;
+  background-color: #dbe0e6;
+  border-radius: 20px;
+  padding: 4px;
+  margin-bottom: 18px;
+}
+
+.auth-aba {
+  flex: 1;
+  background: transparent;
+  border: none;
+  padding: 9px 12px;
+  font-family: inherit;
+  font-weight: 700;
+  font-size: 14px;
+  border-radius: 18px;
+  cursor: pointer;
+  color: #333;
+}
+
+.auth-aba.active {
+  background-color: var(--primary-red);
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(227, 29, 35, 0.3);
+}
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.auth-nota {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.btn-bloco {
+  width: 100%;
+  margin-top: 4px;
+}
+
+.link-button {
+  align-self: flex-end;
+  background: none;
+  border: none;
+  padding: 0;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  color: #000;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.link-button:hover {
+  color: var(--primary-red);
+}
+
+/* ---------- Cabeçalho: usuário logado ---------- */
+.user-info {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.2;
+}
+
+.perfil-badge {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.perfil-badge.organizador {
+  color: var(--primary-red);
+}
+
+/* ---------- Botões extras ---------- */
+.btn-pequeno {
+  padding: 9px 18px;
+  font-size: 13px;
+}
+
+.btn-escuro {
+  background-color: #1f2937;
+  color: #ffffff;
+  border: none;
+  font-family: inherit;
+  font-weight: 800;
+  letter-spacing: 0.3px;
+  border-radius: 20px;
+  cursor: pointer;
+}
+
+.btn-escuro:hover {
+  background-color: #000000;
+}
+
+.btn-red:disabled,
+.btn-escuro:disabled {
+  background-color: #c4c8cf;
+  cursor: not-allowed;
+}
+
+.checkbox-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.checkbox-group input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--primary-red);
+}
+
+.checkbox-group.full-width {
+  grid-column: 1 / -1;
+}
+
+.espaco-topo {
+  margin-top: 12px;
+}
+
+/* ---------- Catálogo: filtros ---------- */
+.filtros-grid {
+  display: grid;
+  grid-template-columns: 2fr 1.4fr 1fr 1fr;
+  gap: 14px 18px;
+}
+
+.filtros-rodape {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 18px;
+  margin-top: 16px;
+}
+
+.filtros-rodape .link-button {
+  align-self: center;
+}
+
+#contador-catalogo {
+  margin-left: auto;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* ---------- Catálogo: cards das sessões ---------- */
+.catalogo-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 20px;
+  margin-bottom: 25px;
+}
+
+.catalogo-grid > .vazio {
+  grid-column: 1 / -1;
+}
+
+.sessao-card {
+  display: flex;
+  flex-direction: column;
+  background-color: #ffffff;
+  border: 1.5px solid #000000;
+  border-radius: 20px;
+  padding: 20px 22px;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.04);
+}
+
+.sessao-card.inscrito {
+  border-color: #059669;
+  box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.12);
+}
+
+.sessao-card-topo {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sessao-card h3 {
+  margin: 12px 0 6px;
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.sessao-descricao {
+  margin: 0 0 10px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.evento-chip {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 10px;
+  background-color: #f1f2f4;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
+}
+
+.vagas-chip {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 10px;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.vagas-chip.livre { background-color: #d1fae5; color: #065f46; }
+.vagas-chip.ultimas { background-color: #fef3c7; color: #92400e; }
+.vagas-chip.lotada { background-color: #fee2e2; color: #991b1b; }
+.vagas-chip.encerrada { background-color: #e5e7eb; color: #4b5563; }
+
+.sessao-info {
+  margin: 4px 0 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+}
+
+.sessao-info div {
+  display: flex;
+  gap: 8px;
+}
+
+.sessao-info dt {
+  min-width: 64px;
+  font-weight: 800;
+  font-size: 11px;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  padding-top: 2px;
+}
+
+.sessao-info dd {
+  margin: 0;
+  font-weight: 500;
+}
+
+.barra-ocupacao {
+  height: 8px;
+  background-color: #e5e7eb;
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.barra-ocupacao div {
+  height: 100%;
+  background-color: var(--primary-red);
+  border-radius: 6px;
+}
+
+.barra-ocupacao.mini {
+  width: 110px;
+  height: 6px;
+  margin-top: 4px;
+}
+
+.ocupacao-texto {
+  margin: 6px 0 14px;
+  font-size: 12px;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.sessao-card-acoes {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* ---------- Situação da inscrição ---------- */
+.status-badge {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.status-confirmada { background-color: #d1fae5; color: #065f46; }
+.status-fila { background-color: #fef3c7; color: #92400e; }
+.status-cancelada { background-color: #e5e7eb; color: #4b5563; }
+
+/* ---------- Resumos (minhas inscrições e gestão) ---------- */
+.resumo-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 14px;
+}
+
+.gestao-resumo {
+  margin-top: 20px;
+}
+
+.resumo-grid > .vazio {
+  grid-column: 1 / -1;
+}
+
+.resumo-item {
+  background-color: #ffffff;
+  border-radius: 16px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  border-left: 5px solid #9ca3af;
+}
+
+.resumo-item strong {
+  font-size: 26px;
+  font-weight: 800;
+}
+
+.resumo-item span {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+.resumo-item.confirmada { border-left-color: #059669; }
+.resumo-item.fila { border-left-color: #d97706; }
+.resumo-item.cancelada { border-left-color: #6b7280; }
+
+input.filter-select {
+  cursor: text;
+  min-width: 200px;
+}
+
+@media (max-width: 850px) {
+  .filtros-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .filtro-busca {
+    grid-column: 1 / -1;
+  }
+
+  #contador-catalogo {
+    margin-left: 0;
+  }
+
+  .user-profile {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+}
+
+@media (max-width: 520px) {
+  .filtros-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .auth-card {
+    padding: 24px 20px;
+  }
+
+}
+
+/* Rolagem de tabelas suave no celular */
+.table-responsive {
+  -webkit-overflow-scrolling: touch;
+  scroll-behavior: smooth;
+}
+
+/* Linhas de tabela e cards do catálogo com transição suave ao passar o mouse */
+tbody tr {
+  transition: background-color 0.15s ease;
+}
+
+/* Quem prefere menos movimento (configuração do sistema) não vê animações */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Entrada suave da aplicação depois do login */
+.app-shell:not([hidden]) {
+  animation: aparecerApp 0.4s ease;
+}
+
+@keyframes aparecerApp {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+/* Aviso no card do catálogo quando a sessão conflita com outra inscrição do aluno (RN12) */
+.aviso-conflito {
+  display: block;
+  margin-top: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #991b1b;
+}
