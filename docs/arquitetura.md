@@ -37,7 +37,7 @@ flowchart LR
 | **Campus, Espaço, Evento e Sessão separados** | O campus reúne os espaços (prédio e sala); o evento (ex.: Semana da FCI) define o período; cada sessão (ex.: Palestra de Segurança) tem data, horário, espaço e vagas próprios. |
 | **Conflito de espaço verificado na tela e no banco** | O JavaScript mostra a ocupação e o conflito antes de salvar; o banco recusa horários sobrepostos em qualquer situação, inclusive em salvamentos simultâneos (seção 5). |
 | **Perfis e permissões no banco (Row Level Security)** | Toda conta nova é participante e só o banco define quem é organizador. As permissões valem mesmo que alguém use a API diretamente: participantes só leem o catálogo e as próprias inscrições; organizadores gerenciam tudo. |
-| **Inscrições por funções do banco** | `inscrever_sessao` e `cancelar_inscricao` aplicam vagas, duplicidade e fila de espera em uma única transação, com a sessão bloqueada, para que tudo continue correto com muitos alunos ao mesmo tempo. |
+| **Inscrições por funções do banco** | `inscrever_sessao` e `cancelar_inscricao` aplicam vagas, duplicidade, conflito de horário do aluno e fila de espera em uma única transação, com a sessão bloqueada, para que tudo continue correto com muitos alunos ao mesmo tempo. |
 | **Hospedagem estática no Netlify** | O site não tem servidor próprio: o Netlify publica os arquivos a partir do GitHub, e os dados ficam no Supabase. |
 
 ## 4. Modelo de dados
