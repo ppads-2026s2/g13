@@ -1,233 +1,398 @@
-# User Stories — Sistema Auditório Inteligente
+# User Stories — Auditório Inteligente
 
-## US01 — Realizar Login no Sistema
-* **História:** Como usuário (aluno ou professor), quero me autenticar com meu RA/E-mail e senha para acessar os recursos do sistema com segurança.
-* **Prioridade inicial:** Must
-* **Telas/Fluxos relacionados:** Tela de Login
-* **Critérios de aceitação:**
-  * **Fluxo principal:** O sistema valida o RA/senha e redireciona o usuário para o painel correspondente ao seu perfil.
-  * **Erros e impedimentos:** Exibir "Credenciais inválidas" se os dados não constarem na base.
-  * **Ausência de dados:** Desabilitar o botão "Entrar" até que RA e senha sejam preenchidos.
+Conjunto inicial de user stories do Auditório Inteligente, derivadas do documento [Visão e Escopo](visao.md), para validação com os stakeholders.
 
-## US02 — Recuperar Senha de Acesso
-* **História:** Como usuário, quero solicitar a redefinição da minha senha para recuperar o acesso à minha conta caso a esqueça.
-* **Prioridade inicial:** Must
-* **Telas/Fluxos relacionados:** Tela de Recuperação de Senha
-* **Critérios de aceitação:**
-  * **Fluxo principal:** O sistema envia um e-mail com link de redefinição após a confirmação do RA/E-mail.
-  * **Erros e impedimentos:** Se o RA não existir, exibir "Usuário não encontrado".
+## Protótipo
 
-## US03 — Encerrar Sessão (Logout)
-* **História:** Como usuário autenticado, quero sair da minha conta para garantir que ninguém acesse meus dados indevidamente.
-* **Prioridade inicial:** Must
-* **Telas/Fluxos relacionados:** Menu Principal / Header
-* **Critérios de aceitação:**
-  * **Fluxo principal:** O token de acesso é invalidado e o usuário retorna à tela de login.
+**Canva:** https://canva.link/snz706b9ur5e42s
 
-## US04 — Cadastrar Novo Evento
-* **História:** Como organizadora, quero registrar o título, data, horário e tipo do evento para publicá-lo no sistema.
-* **Prioridade inicial:** Must
-* **Telas/Fluxos relacionados:** Tela de Criar Evento
-* **Critérios de aceitação:**
-  * **Fluxo principal:** Os dados são salvos e o evento passa a constar na lista de próximos eventos.
-  * **Ausência de dados:** Impedir o salvamento se campos obrigatórios (título, data, horário) estiverem vazios.
+---
 
-## US05 — Definir Capacidade e Vagas
-* **História:** Como organizadora, quero estabelecer o limite máximo de participantes para evitar superlotação no auditório.
-* **Prioridade inicial:** Must
-* **Telas/Fluxos relacionados:** Tela de Criar Evento
-* **Critérios de aceitação:**
-  * **Regras de negócio:** O número de vagas não pode exceder a capacidade física máxima cadastrada para o local.
-  * **Erros e impedimentos:** Exibir aviso se a organizadora tentar inserir um valor negativo.
+## US01 — Entrar no sistema
 
-## US06 — Habilitar Fila de Espera
-* **História:** Como organizadora, quero ativar uma fila de espera para permitir que alunos manifestem interesse após as vagas esgotarem.
-* **Prioridade inicial:** Should
-* **Telas/Fluxos relacionados:** Tela de Criar Evento
-* **Critérios de aceitação:**
-  * **Situações alternativas:** Se habilitada, o botão de inscrição do aluno muda de "Inscrição" para "Entrar na Fila" quando as vagas chegam a zero.
+**Como** usuário (participante, organizador ou diretoria), **quero** entrar com meu RA ou e-mail e senha **para** acessar as funções do meu perfil com segurança.
 
-## US07 — Editar Dados do Evento
-* **História:** Como organizadora, quero alterar informações de um evento programado para corrigir erros ou atualizar horários.
-* **Prioridade inicial:** Should
-* **Telas/Fluxos relacionados:** Tela de Detalhes do Evento
-* **Critérios de aceitação:**
-  * **Fluxo principal:** As novas informações são salvas e refletidas no painel dos alunos inscritos.
-  * **Regras de negócio:** Não é possível editar eventos que já ocorreram.
+**Critérios de aceitação**
 
-## US08 — Cancelar Evento
-* **História:** Como organizadora, quero cancelar um evento ativo para impedir novas inscrições e avisar os participantes.
-* **Prioridade inicial:** Should
-* **Telas/Fluxos relacionados:** Tela de Detalhes do Evento
-* **Critérios de aceitação:**
-  * **Fluxo principal:** O status do evento muda para "Cancelado" e todas as inscrições ativas são invalidadas.
+* **Fluxo principal:** ao informar RA/e-mail e senha válidos e clicar em "Entrar", o sistema abre a tela inicial do perfil: o painel de eventos para o participante e o menu de gestão para o organizador e a diretoria.
+* **Erros:** com RA/e-mail ou senha incorretos, o sistema exibe "Credenciais inválidas" e mantém o usuário na tela de login.
+* **Ausência de dados:** o botão "Entrar" fica desabilitado enquanto RA/e-mail e senha não estiverem preenchidos.
+* **Permissões:** o participante não vê no menu as opções de gestão (espaços, eventos, check-in, relatórios). Se acessar uma dessas telas diretamente, o sistema mostra "Acesso não permitido".
+* **Situação alternativa:** o usuário pode sair do sistema a qualquer momento pelo menu do perfil, voltando à tela de login.
 
-## US09 — Visualizar Eventos Disponíveis
-* **História:** Como aluno, quero ver a lista de palestras abertas para escolher de quais desejo participar.
-* **Prioridade inicial:** Must
-* **Telas/Fluxos relacionados:** Painel do Aluno (Dashboard)
-* **Critérios de aceitação:**
-  * **Fluxo principal:** Exibição de cards com título, data e vagas disponíveis, ordenados cronologicamente.
+**Prioridade:** Must
+**Telas/fluxos:** Login → Painel de eventos (participante) ou Menu de gestão (organizador); estado "Credenciais inválidas"; estado "Acesso não permitido".
 
-## US10 — Realizar Inscrição em Palestra
-* **História:** Como aluno, quero confirmar minha participação em um evento para reservar minha vaga.
-* **Prioridade inicial:** Must
-* **Telas/Fluxos relacionados:** Tela de Detalhes do Evento (Visão Aluno)
-* **Critérios de aceitação:**
-  * **Fluxo principal:** A vaga é descontada do total e o aluno recebe o status "Confirmado".
-  * **Erros e impedimentos:** O botão fica desabilitado se o aluno já estiver inscrito.
+---
 
-## US11 — Ingressar na Fila de Espera
-* **História:** Como aluno, quero me cadastrar na fila de espera de eventos lotados para ter a chance de participar se alguém desistir.
-* **Prioridade inicial:** Should
-* **Telas/Fluxos relacionados:** Tela de Detalhes do Evento (Visão Aluno)
-* **Critérios de aceitação:**
-  * **Regras de negócio:** O aluno é posicionado sequencialmente na fila, visualizando sua posição (ex: 3º da fila).
+## US02 — Recuperar senha
 
-## US12 — Cancelar Minha Inscrição
-* **História:** Como aluno, quero cancelar minha inscrição em um evento que não poderei ir para liberar a vaga a outro colega.
-* **Prioridade inicial:** Must
-* **Telas/Fluxos relacionados:** Painel do Aluno / Minhas Inscrições
-* **Critérios de aceitação:**
-  * **Fluxo principal:** O status da inscrição muda para "Cancelada" e o contador de vagas disponíveis aumenta em 1.
+**Como** usuário, **quero** redefinir minha senha **para** voltar a acessar o sistema caso a esqueça.
 
-## US13 — Promoção Automática da Fila de Espera
-* **História:** Como aluno na fila, quero ser promovido automaticamente caso uma vaga seja liberada para não precisar monitorar o sistema.
-* **Prioridade inicial:** Should
-* **Telas/Fluxos relacionados:** Processamento de Background (Sem tela específica)
-* **Critérios de aceitação:**
-  * **Regras de negócio:** Quando uma inscrição confirmada é cancelada, o primeiro aluno da fila de espera assume a vaga e o status muda para "Confirmado".
+**Critérios de aceitação**
 
-## US14 — Visualizar Resumo de Inscritos
-* **História:** Como organizadora, quero visualizar os contadores de confirmados, fila de espera e cancelados para gerenciar a adesão ao evento.
-* **Prioridade inicial:** Must
-* **Telas/Fluxos relacionados:** Tela de Inscrições
-* **Critérios de aceitação:**
-  * **Fluxo principal:** O sistema apresenta a tabela de alunos inscritos separada por abas ou status (Confirmado, Fila, Cancelado).
+* **Fluxo principal:** em "Esqueci minha senha", o usuário informa o RA/e-mail e o sistema confirma que as instruções de redefinição foram enviadas.
+* **Erros:** se o RA/e-mail não estiver cadastrado, o sistema exibe "Usuário não encontrado".
+* **Ausência de dados:** o botão "Enviar" fica desabilitado sem RA/e-mail.
+* **Situação alternativa:** o usuário pode voltar ao login sem redefinir a senha.
 
-## US15 — Buscar Inscrito Específico
-* **História:** Como organizadora, quero pesquisar um aluno pelo nome ou RA para verificar rapidamente o status da sua inscrição.
-* **Prioridade inicial:** Should
-* **Telas/Fluxos relacionados:** Tela de Inscrições
-* **Critérios de aceitação:**
-  * **Situações alternativas:** Se o aluno não for encontrado, exibir a mensagem "Nenhum resultado correspondente".
+**Prioridade:** Should
+**Telas/fluxos:** Login → Recuperar senha → confirmação; estado "Usuário não encontrado".
 
-## US16 — Remover Inscrito Manualmente
-* **História:** Como organizadora, quero poder excluir a inscrição de um aluno se houver algum impedimento administrativo.
-* **Prioridade inicial:** Could
-* **Telas/Fluxos relacionados:** Tela de Inscrições
-* **Critérios de aceitação:**
-  * **Diferenças de permissão:** Apenas perfis de Professor/Organizadora visualizam o ícone de exclusão na linha da tabela do aluno.
+---
 
-## US17 — Exportar Lista de Presença
-* **História:** Como organizadora, quero exportar a lista de inscritos em formato CSV ou Excel para controles externos ou offline.
-* **Prioridade inicial:** Should
-* **Telas/Fluxos relacionados:** Tela de Inscrições
-* **Critérios de aceitação:**
-  * **Fluxo principal:** O clique inicia o download de um arquivo contendo Nome, RA e Status de todos os inscritos na palestra.
+## US03 — Cadastrar campus e espaço físico
 
-## US18 — Check-in via Leitura de Crachá
-* **História:** Como operador de entrada, quero que o sistema registre a presença do aluno automaticamente ao aproximar o crachá do leitor RFID/Código de Barras para agilizar a entrada.
-* **Prioridade inicial:** Must
-* **Telas/Fluxos relacionados:** Tela de Check-in
-* **Critérios de aceitação:**
-  * **Fluxo principal:** O leitor insere o RA, o sistema valida a inscrição confirmada e altera o status para "Presente".
+**Como** organizador, **quero** cadastrar os campus e, dentro de cada um, as salas e auditórios com sua capacidade **para** que as sessões só sejam marcadas em espaços compatíveis com o público e eu encontre os espaços pelo campus.
 
-## US19 — Check-in Manual por RA
-* **História:** Como operador de entrada, quero digitar o RA do aluno caso o crachá não funcione ou tenha sido esquecido.
-* **Prioridade inicial:** Must
-* **Telas/Fluxos relacionados:** Tela de Check-in
-* **Critérios de aceitação:**
-  * **Situações alternativas:** O operador clica no campo de texto, insere o RA e seleciona "Continuar", obtendo o mesmo resultado da leitura física.
+**Critérios de aceitação**
 
-## US20 — Bloqueio de Entrada Sem Inscrição
-* **História:** Como operador de entrada, quero que o sistema exiba um aviso de erro se um aluno não inscrito tentar acessar o evento.
-* **Prioridade inicial:** Must
-* **Telas/Fluxos relacionados:** Tela de Check-in
-* **Critérios de aceitação:**
-  * **Erros e impedimentos:** O sistema exibe um card vermelho com a mensagem "Acesso Negado: Inscrição não encontrada".
+* **Fluxo principal:** o organizador cadastra o campus (nome e endereço). Depois, escolhe o campus em uma lista de seleção e informa nome do espaço (opcional), número do prédio, sala e capacidade máxima e clica em "Salvar". O espaço aparece na lista de espaços cadastrados, com o campus.
+* **Situação alternativa:** o organizador filtra a lista de espaços por campus.
+* **Erros:** campus com nome repetido ou a mesma sala no mesmo prédio do campus são recusados; um campus com espaços não pode ser excluído.
+* **Situação alternativa:** o organizador pode cadastrar um espaço virtual (Teams/Meet), informando plataforma e link, sem capacidade física.
+* **Situação alternativa:** o organizador pode editar ou desativar um espaço da lista.
+* **Erros:** capacidade igual a zero ou negativa é recusada com a mensagem "Informe uma capacidade maior que zero".
+* **Regra de negócio:** um espaço com sessões agendadas não pode ser excluído, apenas desativado para novas sessões.
+* **Ausência de dados:** sem espaços cadastrados, a lista mostra "Nenhum espaço cadastrado" e um botão para cadastrar o primeiro.
+* **Permissões:** apenas organizadores acessam esta tela.
 
-## US21 — Bloqueio de Check-in Duplicado
-* **História:** Como operador de entrada, quero ser alertado se um crachá for passado mais de uma vez para não adulterar os relatórios.
-* **Prioridade inicial:** Should
-* **Telas/Fluxos relacionados:** Tela de Check-in
-* **Critérios de aceitação:**
-  * **Regras de negócio:** A segunda tentativa de leitura do mesmo RA exibe um aviso amarelo informando "Presença já registrada".
+**Prioridade:** Must
+**Telas/fluxos:** Campus (formulário + lista); Espaços (formulário com seleção de campus + lista com filtro); estado de erro de capacidade; estado de lista vazia.
 
-## US22 — Exibir Informações no Check-in
-* **História:** Como operador de entrada, quero ver a foto e o nome do aluno na tela ao bipar o crachá para confirmar a identidade de quem está entrando.
-* **Prioridade inicial:** Should
-* **Telas/Fluxos relacionados:** Tela de Check-in
-* **Critérios de aceitação:**
-  * **Fluxo principal:** Um cartão verde com a foto, nome e RA é exibido brevemente após o check-in bem-sucedido.
+---
 
-## US23 — Registro de Saída (Check-out)
-* **História:** Como operador, quero registrar a saída de um aluno que deixar o evento antes do fim para manter a contagem de ocupação real.
-* **Prioridade inicial:** Could
-* **Telas/Fluxos relacionados:** Tela de Check-in (Modo Saída)
-* **Critérios de aceitação:**
-  * **Fluxo principal:** O sistema desconta o aluno do contador de "Presentes Atuais", liberando espaço físico no auditório.
+## US04 — Criar evento
 
-## US24 — Acompanhar Barra de Ocupação
-* **História:** Como organizadora, quero visualizar uma barra de progresso em tempo real indicando a lotação atual do auditório para tomar decisões logísticas.
-* **Prioridade inicial:** Must
-* **Telas/Fluxos relacionados:** Tela de Presença
-* **Critérios de aceitação:**
-  * **Fluxo principal:** A barra mostra a fração (Ex: 85/100) e a porcentagem preenchida, atualizando sem necessidade de recarregar a página.
+**Como** organizador, **quero** criar um evento com título, descrição, tipo e período **para** reunir as sessões que farão parte dele (ex.: as palestras da STI).
 
-## US25 — Acompanhar Feed de Entradas
-* **História:** Como organizadora, quero ver uma lista atualizada em tempo real com os últimos alunos que fizeram check-in.
-* **Prioridade inicial:** Should
-* **Telas/Fluxos relacionados:** Tela de Presença
-* **Critérios de aceitação:**
-  * **Fluxo principal:** A lista exibe o nome e a hora exata da entrada (HH:MM:SS) dos últimos 5 alunos.
+**Critérios de aceitação**
 
-## US26 — Receber Alerta de Lotação Máxima
-* **História:** Como organizadora, quero que a interface sinalize visualmente quando o auditório atingir 100% de ocupação para parar de permitir entradas.
-* **Prioridade inicial:** Should
-* **Telas/Fluxos relacionados:** Tela de Presença / Tela de Check-in
-* **Critérios de aceitação:**
-  * **Regras de negócio:** O contador de presença adota a cor vermelha e as telas de check-in emitem um aviso de lotação atingida.
+* **Fluxo principal:** o organizador informa título, descrição, tipo (palestra, oficina, workshop, hackathon, seminário etc.), data de início e data de término e clica em "Salvar evento". O evento aparece na lista de eventos, ainda sem sessões.
+* **Situação alternativa:** um evento de sessão única (ex.: um AI Talks) pode ser criado com início e término no mesmo dia.
+* **Erros:** se a data de término for anterior à de início, o sistema exibe "A data de término deve ser igual ou posterior à de início".
+* **Ausência de dados:** o sistema não salva sem título e período e destaca os campos obrigatórios vazios.
+* **Permissões:** apenas organizadores criam eventos.
 
-## US27 — Encerrar Período de Entrada
-* **História:** Como organizadora, quero bloquear manualmente novos check-ins para impedir a entrada de atrasados.
-* **Prioridade inicial:** Could
-* **Telas/Fluxos relacionados:** Tela de Presença
-* **Critérios de aceitação:**
-  * **Situações alternativas:** O botão "Encerrar Entrada" bloqueia as telas dos operadores, rejeitando qualquer leitura de crachá posterior.
+**Prioridade:** Must
+**Telas/fluxos:** Criar evento → Lista de eventos → Criar sessão; estado de erro de período; estado de campos obrigatórios.
 
-## US28 — Fazer Upload de Evidências Fotográficas
-* **História:** Como organizadora, quero enviar fotos da palestra finalizada para arquivar registros do evento.
-* **Prioridade inicial:** Could
-* **Telas/Fluxos relacionados:** Tela de Evidências
-* **Critérios de aceitação:**
-  * **Fluxo principal:** A organizadora arrasta imagens para a zona de upload e o sistema exibe miniaturas das fotos enviadas.
-  * **Erros e impedimentos:** Rejeitar arquivos que não sejam .JPG, .PNG ou .JPEG, exibindo "Formato inválido".
+---
 
-## US29 — Excluir Evidência
-* **História:** Como organizadora, quero deletar uma foto enviada por engano antes de salvar a galeria.
-* **Prioridade inicial:** Could
-* **Telas/Fluxos relacionados:** Tela de Evidências
-* **Critérios de aceitação:**
-  * **Fluxo principal:** O clique no ícone de lixeira remove a imagem da visualização e da fila de envio.
+## US05 — Agendar sessão sem conflito de espaço
 
-## US30 — Gerar Relatório de Taxa de Presença
-* **História:** Como organizadora, quero visualizar um comparativo entre o número de inscritos e o total de presentes (no-show) para avaliar o engajamento do evento.
-* **Prioridade inicial:** Must
-* **Telas/Fluxos relacionados:** Tela de Relatórios
-* **Critérios de aceitação:**
-  * **Fluxo principal:** O sistema processa os check-ins versus inscrições confirmadas e exibe o percentual consolidado.
+**Como** organizador, **quero** agendar uma sessão de um evento em um espaço, com data, horário e vagas, **para** que nunca haja duas atividades na mesma sala ao mesmo tempo.
 
-## US31 — Visualizar Gráficos por Período
-* **História:** Como organizadora, quero estipular uma data inicial e final para ver a performance agregada de múltiplos eventos em um gráfico.
-* **Prioridade inicial:** Should
-* **Telas/Fluxos relacionados:** Tela de Relatórios
-* **Critérios de aceitação:**
-  * **Ausência de dados:** Se não houver palestras no período, exibir mensagem "Não existem dados para o relatório neste intervalo".
+**Critérios de aceitação**
 
-## US32 — Exportar Relatório Consolidado (PDF)
-* **História:** Como organizadora, quero baixar um documento PDF com os gráficos e totais do semestre para apresentar à coordenação.
-* **Prioridade inicial:** Should
-* **Telas/Fluxos relacionados:** Tela de Relatórios
-* **Critérios de aceitação:**
-  * **Fluxo principal:** O sistema gera um documento formatado com os resumos estatísticos exibidos em tela e inicia o download.
+* **Fluxo principal:** o organizador escolhe o evento e o campus (o sistema lista só os espaços daquele campus), informa título da sessão, modalidade (presencial ou virtual), espaço, data, horário de início, horário de término e vagas, e indica se haverá fila de espera. Ao salvar, a sessão aparece na lista de sessões do evento e no painel dos participantes.
+* **Regra de negócio (RN01):** se já existir sessão no mesmo espaço com horário sobreposto, o sistema recusa e informa qual sessão ocupa o espaço e em que horário. Sessões encostadas (ex.: 14h–16h e 16h–18h) são permitidas.
+* **Regra de negócio (RN02):** em sessões presenciais, as vagas não podem ultrapassar a capacidade do espaço. O sistema sugere a capacidade como valor de vagas. Sessões virtuais não têm esse limite.
+* **Regra de negócio:** a data da sessão precisa estar dentro do período do evento.
+* **Erros:** horário de término anterior ou igual ao de início é recusado.
+* **Ausência de dados:** se o campus escolhido não tiver espaços, o sistema avisa que é preciso cadastrá-los antes de agendar sessões (menu Espaços).
+* **Permissões:** apenas organizadores agendam sessões; o participante não vê essa opção no menu.
+
+**Prioridade:** Must
+**Telas/fluxos:** Lista de eventos → Criar sessão → Lista de sessões; estado "Conflito de horário"; estado "Vagas acima da capacidade"; estado "Campus sem espaços".
+
+---
+
+## US06 — Consultar disponibilidade de espaços
+
+**Como** organizador, **quero** ver quais espaços estão livres em uma data, horário e capacidade **para** escolher a sala certa antes de agendar a sessão.
+
+**Critérios de aceitação**
+
+* **Fluxo principal:** ao informar data, horário de início, horário de término e público esperado, o sistema lista somente os espaços livres nesse intervalo e com capacidade suficiente.
+* **Situação alternativa:** ao escolher um espaço da lista, o formulário da sessão já vem preenchido com o espaço, a data e os horários.
+* **Ausência de dados:** se nenhum espaço atender aos critérios, o sistema exibe "Nenhum espaço disponível para esse horário e capacidade".
+* **Permissões:** apenas organizadores consultam a disponibilidade de espaços.
+
+**Prioridade:** Should
+**Telas/fluxos:** Criar sessão (busca de espaços disponíveis); estado "Nenhum espaço disponível".
+
+---
+
+## US07 — Editar ou cancelar sessão
+
+**Como** organizador, **quero** alterar ou cancelar uma sessão **para** corrigir erros ou tratar imprevistos, como a ausência do palestrante.
+
+**Critérios de aceitação**
+
+* **Fluxo principal:** o organizador altera os dados da sessão e salva. As mudanças aparecem para os participantes inscritos no painel e em "Minhas inscrições".
+* **Situação alternativa:** ao cancelar a sessão, após confirmação, o status passa a "Cancelada", novas inscrições são bloqueadas e as inscrições existentes ficam como canceladas.
+* **Regra de negócio:** a edição passa pelas mesmas validações da US05 (conflito, capacidade, período).
+* **Regra de negócio:** sessões já realizadas não podem ser editadas nem canceladas.
+* **Erros:** reduzir as vagas abaixo do número de inscritos confirmados é recusado com uma mensagem informando quantos confirmados existem.
+* **Permissões:** apenas organizadores editam ou cancelam sessões.
+
+**Prioridade:** Should
+**Telas/fluxos:** Lista de sessões → Detalhes da sessão (organizador) → Editar; diálogo de confirmação de cancelamento.
+
+---
+
+## US08 — Consultar o painel de eventos
+
+**Como** participante, **quero** ver a programação de eventos da FCI **para** saber o que vai acontecer, quando e onde, e escolher do que participar.
+
+**Critérios de aceitação**
+
+* **Fluxo principal:** o painel mostra as próximas sessões em ordem cronológica, com título, evento, data, horário, local (campus, prédio e sala, ou "Online") e situação das vagas (disponíveis, últimas vagas, lotado com fila, esgotado).
+* **Situação alternativa:** o participante pode filtrar por tipo (palestra, oficina, workshop etc.), por evento e por período.
+* **Situação alternativa:** ao clicar em uma sessão, abre-se a tela de detalhes com descrição, local e botão de inscrição.
+* **Ausência de dados:** sem sessões futuras (ou nenhum resultado no filtro), o painel exibe "Nenhum evento programado para este período".
+* **Regra de negócio:** sessões canceladas ou já realizadas não aparecem como disponíveis para inscrição.
+
+**Prioridade:** Must
+**Telas/fluxos:** Painel de eventos → Detalhes da sessão (participante); estado de filtro sem resultados.
+
+---
+
+## US09 — Inscrever-se em uma sessão
+
+**Como** participante, **quero** me inscrever em uma sessão **para** reservar minha vaga.
+
+**Critérios de aceitação**
+
+* **Fluxo principal:** na tela de detalhes, ao clicar em "Inscrever-se", a inscrição fica "Confirmada", o número de vagas disponíveis diminui em 1 e a sessão passa a aparecer em "Minhas inscrições".
+* **Regra de negócio:** os dados do participante (nome, RA, unidade) vêm do cadastro; não é preciso digitá-los de novo.
+* **Regra de negócio (RN06):** se o participante já estiver inscrito, o botão aparece como "Você já está inscrito" e fica desabilitado.
+* **Regra de negócio (RN12):** se o participante já tiver inscrição ativa em outra sessão no mesmo dia com horário sobreposto, o botão aparece como "Conflito de horário", desabilitado, com o aviso "Você já está inscrito em <sessão> das HH:MM às HH:MM". Sessões encostadas (ex.: 20h–21h e 21h–22h) são permitidas.
+* **Situação alternativa:** em sessões virtuais, a inscrição é confirmada sem limite de vagas e o link de acesso fica disponível em "Minhas inscrições" no dia da sessão.
+* **Erros:** se as vagas acabarem no momento da confirmação, o sistema avisa e oferece a fila de espera (US10).
+* **Regra de negócio:** sessões encerradas, canceladas ou já realizadas não aceitam inscrição.
+
+**Prioridade:** Must
+**Telas/fluxos:** Painel de eventos → Detalhes da sessão → confirmação de inscrição → Minhas inscrições; estado "Você já está inscrito".
+
+---
+
+## US10 — Entrar na fila de espera
+
+**Como** participante, **quero** entrar na fila de espera de uma sessão lotada **para** ter a chance de participar se alguém desistir.
+
+**Critérios de aceitação**
+
+* **Fluxo principal:** com a sessão lotada e a fila habilitada, o botão muda para "Entrar na fila de espera". Ao clicar, o sistema informa a posição (ex.: "Você é o 3º da fila").
+* **Regra de negócio (RN05):** quando uma vaga é liberada, o primeiro da fila é promovido automaticamente para "Confirmada" e a sessão aparece como confirmada em "Minhas inscrições".
+* **Situação alternativa:** o participante pode sair da fila a qualquer momento.
+* **Situação alternativa:** se a fila não estiver habilitada, o botão aparece como "Vagas esgotadas", desabilitado.
+
+**Prioridade:** Must
+**Telas/fluxos:** Detalhes da sessão (estado lotado) → confirmação de entrada na fila; estado "Vagas esgotadas".
+
+---
+
+## US11 — Consultar minhas inscrições
+
+**Como** participante, **quero** ver todas as minhas inscrições e a situação de cada uma **para** me organizar e saber se tenho vaga garantida.
+
+**Critérios de aceitação**
+
+* **Fluxo principal:** a tela lista as inscrições com sessão, data, horário, local e situação: Confirmada, Em fila (com a posição), Cancelada ou Concluída (presença registrada).
+* **Situação alternativa:** em inscrições confirmadas de sessões virtuais, o link de acesso aparece no dia da sessão.
+* **Situação alternativa:** em sessões concluídas, aparece o atalho para o certificado (US16).
+* **Ausência de dados:** sem inscrições, a tela mostra "Você ainda não se inscreveu em nenhum evento" e um atalho para o painel.
+
+**Prioridade:** Must
+**Telas/fluxos:** Minhas inscrições; estado de lista vazia.
+
+---
+
+## US12 — Cancelar inscrição
+
+**Como** participante, **quero** cancelar minha inscrição **para** liberar a vaga para outro colega quando não puder ir.
+
+**Critérios de aceitação**
+
+* **Fluxo principal:** em "Minhas inscrições", ao clicar em "Cancelar" e confirmar, a inscrição passa a "Cancelada" e a vaga é liberada.
+* **Regra de negócio (RN05):** se houver fila de espera, o primeiro da fila é promovido automaticamente.
+* **Situação alternativa:** o participante pode desistir do cancelamento no diálogo de confirmação, sem nenhuma alteração.
+* **Regra de negócio:** não é possível cancelar após o início da sessão.
+
+**Prioridade:** Must
+**Telas/fluxos:** Minhas inscrições → diálogo de confirmação → inscrição cancelada.
+
+---
+
+## US13 — Acompanhar inscritos de uma sessão
+
+**Como** organizador, **quero** ver os inscritos de uma sessão, separados por situação, **para** acompanhar a adesão e me preparar para o dia.
+
+**Critérios de aceitação**
+
+* **Fluxo principal:** ao escolher a sessão, o sistema mostra os totais de confirmados, em fila e cancelados, e a lista de inscritos com nome, RA e situação.
+* **Situação alternativa:** o organizador pode filtrar a lista por situação e buscar um aluno por nome ou RA.
+* **Situação alternativa:** o organizador pode exportar a lista de inscritos (nome, RA, situação).
+* **Ausência de dados:** sem sessão selecionada, a tela pede "Selecione uma sessão". Sem inscritos, mostra "Nenhuma inscrição até o momento". Busca sem resultado mostra "Nenhum inscrito encontrado".
+* **Permissões:** apenas organizadores acessam esta tela.
+
+**Prioridade:** Must
+**Telas/fluxos:** Inscrições; estados "Selecione uma sessão", "Nenhuma inscrição" e "Nenhum inscrito encontrado".
+
+---
+
+## US14 — Registrar check-in pela carteirinha (NFC) ou RA
+
+**Como** operador de entrada, **quero** registrar a presença aproximando a carteirinha do aluno do meu celular com NFC (ou digitando o RA) **para** que a entrada seja rápida e sem filas.
+
+**Critérios de aceitação**
+
+* **Fluxo principal:** com a sessão selecionada, o aluno aproxima a carteirinha (chip MIFARE, já vinculada à conta — US23) do celular com NFC do operador. O sistema mostra um cartão verde com foto, nome e RA, registra a presença com o horário e atualiza o contador da sessão.
+* **Situação alternativa:** se o celular do operador não tiver NFC, o aluno passa a carteirinha no leitor conectado ao computador da entrada.
+* **Situação alternativa:** se a leitura falhar ou a carteirinha não estiver vinculada, o operador digita o RA e clica em "Continuar", com o mesmo resultado.
+* **Erros (RN07):** se o aluno não tiver inscrição confirmada nessa sessão, o sistema mostra um cartão vermelho "Inscrição não encontrada para esta sessão" e não registra presença.
+* **Erros (RN08):** se a presença já tiver sido registrada, o sistema mostra um cartão amarelo "Presença já registrada às HH:MM" e não conta de novo.
+* **Erros:** carteirinha não vinculada mostra "Carteirinha não vinculada — informe o RA"; RA inexistente mostra "Participante não encontrado".
+* **Situação alternativa:** quando a ocupação chega a 100% da capacidade da sala, o sistema exibe o aviso "Lotação máxima atingida".
+* **Permissões:** apenas organizadores ou voluntários definidos como operadores de entrada registram check-in; o participante não acessa essa tela.
+
+**Prioridade:** Must
+**Telas/fluxos:** Check-in (aguardando leitura) → cartão verde (aceito), cartão vermelho (sem inscrição), cartão amarelo (duplicado), aviso de lotação.
+
+---
+
+## US15 — Monitorar presença durante a sessão
+
+**Como** organizador, **quero** acompanhar em tempo real quantas pessoas já entraram **para** tomar decisões durante o evento.
+
+**Critérios de aceitação**
+
+* **Fluxo principal:** ao escolher a sessão, o sistema mostra presentes / capacidade (ex.: 75/100), a porcentagem e a lista dos últimos check-ins com nome e horário, atualizados sem recarregar a página.
+* **Situação alternativa:** "Ver lista completa" abre a lista de todos os presentes.
+* **Situação alternativa:** quando a lotação chega a 100%, o contador fica vermelho.
+* **Ausência de dados:** antes do primeiro check-in, a tela mostra "Nenhum check-in registrado ainda".
+* **Permissões:** apenas organizadores acompanham a presença.
+
+**Prioridade:** Should
+**Telas/fluxos:** Presença → Lista completa de presentes; estado sem check-ins; estado de lotação máxima.
+
+---
+
+## US16 — Obter certificado
+
+**Como** participante, **quero** baixar o certificado das sessões em que estive presente **para** comprovar minha participação e usar nas atividades complementares.
+
+**Critérios de aceitação**
+
+* **Fluxo principal:** em "Meus certificados", o participante vê as sessões com presença registrada e baixa o certificado em PDF, com nome, sessão, evento, data, carga horária e código de verificação (QR Code).
+* **Regra de negócio (RN09):** sessões sem presença registrada não geram certificado.
+* **Situação alternativa:** se o certificado ainda não tiver sido liberado pela organização, aparece "Certificado em processamento".
+* **Ausência de dados:** sem certificados, a tela mostra "Você ainda não possui certificados".
+
+**Prioridade:** Must
+**Telas/fluxos:** Minhas inscrições → Meus certificados → PDF do certificado; estados "Em processamento" e lista vazia.
+
+---
+
+## US17 — Conferir autenticidade de certificado
+
+**Como** organizador, **quero** conferir o código de um certificado **para** confirmar que ele foi realmente emitido pela FCI.
+
+**Critérios de aceitação**
+
+* **Fluxo principal:** ao informar o código (ou ler o QR Code), o sistema mostra participante, sessão, data e carga horária com a indicação "Certificado válido".
+* **Erros (RN10):** código inexistente mostra "Certificado não encontrado".
+* **Permissões:** a conferência é feita pela organização; não há portal público nesta versão.
+
+**Prioridade:** Should
+**Telas/fluxos:** Validar certificado → resultado válido / não encontrado.
+
+---
+
+## US18 — Gerar lista de AC/APO
+
+**Como** organizador, **quero** gerar a lista de presentes de uma sessão ou evento **para** lançar as horas de Atividades Complementares (AC) e de APO sem trabalho manual.
+
+**Critérios de aceitação**
+
+* **Fluxo principal:** ao escolher o evento ou a sessão, o sistema gera a lista com nome, RA, unidade, sessão e carga horária, pronta para exportação.
+* **Regra de negócio (RN09):** só entram participantes com presença registrada.
+* **Regra de negócio:** os voluntários registrados no evento (US19) também entram na lista, identificados como voluntários.
+* **Ausência de dados:** sem presenças registradas, o sistema exibe "Não há presenças registradas para gerar a lista".
+
+**Prioridade:** Must
+**Telas/fluxos:** Listas AC/APO → arquivo exportado; estado sem presenças.
+
+---
+
+## US19 — Registrar voluntários
+
+**Como** organizador, **quero** registrar os alunos que trabalharam como voluntários em um evento **para** que eles também recebam horas de atividades complementares.
+
+**Critérios de aceitação**
+
+* **Fluxo principal:** o organizador escolhe o evento, busca o aluno por nome ou RA, informa a carga horária trabalhada e salva. O voluntário aparece na lista do evento.
+* **Situação alternativa:** o organizador pode remover um voluntário registrado por engano.
+* **Erros:** RA não encontrado mostra "Aluno não encontrado".
+* **Ausência de dados:** sem voluntários, a lista mostra "Nenhum voluntário registrado".
+
+**Prioridade:** Should
+**Telas/fluxos:** Voluntários; estados "Aluno não encontrado" e lista vazia.
+
+---
+
+## US20 — Enviar evidências do evento
+
+**Como** organizador, **quero** enviar fotos da sessão **para** guardar a comprovação do que aconteceu e usar no relatório de gestão.
+
+**Critérios de aceitação**
+
+* **Fluxo principal:** o organizador escolhe a sessão, seleciona ou arrasta as fotos, vê as miniaturas e clica em "Salvar evidências". As fotos ficam vinculadas à sessão.
+* **Situação alternativa:** antes de salvar, o organizador pode remover uma foto pelo ícone da lixeira.
+* **Erros:** arquivos que não sejam JPG, JPEG ou PNG são recusados com a mensagem "Formato inválido".
+* **Regra de negócio:** evidências só podem ser enviadas para sessões já realizadas.
+* **Ausência de dados:** sem fotos enviadas, a área mostra "Nenhuma evidência enviada".
+
+**Prioridade:** Must
+**Telas/fluxos:** Evidências; estados "Formato inválido" e sem evidências.
+
+---
+
+## US21 — Gerar relatório de gestão
+
+**Como** diretora da FCI, **quero** ver indicadores de participação por período **para** avaliar o alcance dos eventos e montar o relatório de gestão anual.
+
+**Critérios de aceitação**
+
+* **Fluxo principal:** ao escolher o tipo de relatório e o período (data inicial e final), o sistema mostra total de eventos, inscritos, presentes, taxa de presença e quantos alunos distintos da FCI participaram, com gráfico por mês.
+* **Situação alternativa:** "Gerar relatório (PDF)" baixa o relatório com os mesmos dados da tela.
+* **Erros:** data final anterior à inicial mostra "Período inválido".
+* **Ausência de dados:** sem eventos no período, mostra "Não existem dados para o relatório neste intervalo".
+* **Permissões:** acessível para Diretoria e Organizadores.
+
+**Prioridade:** Should (os indicadores serão confirmados com a Diretoria)
+**Telas/fluxos:** Relatórios → PDF; estados "Período inválido" e sem dados.
+
+---
+
+## US22 — Receber notificações por e-mail
+
+**Como** participante, **quero** receber e-mails de confirmação, promoção da fila e certificado disponível **para** não precisar entrar no sistema para saber dessas mudanças.
+
+**Critérios de aceitação**
+
+* **Fluxo principal:** nesta versão, nenhum e-mail é enviado; confirmação, promoção da fila e certificados disponíveis aparecem para o participante em "Minhas inscrições".
+* **Regra de negócio:** notificações estão fora do escopo da versão atual (seção 2.3 da Visão) e ficam registradas para validação futura.
+
+**Prioridade:** Won't (nesta versão)
+**Telas/fluxos:** —
+
+---
+
+## US23 — Vincular minha carteirinha
+
+**Como** participante, **quero** vincular minha carteirinha de estudante à minha conta **para** fazer o check-in só aproximando a carteirinha na entrada das sessões.
+
+**Critérios de aceitação**
+
+* **Fluxo principal:** em "Minha carteirinha", o aluno toca em "Vincular carteirinha" e aproxima a carteirinha do celular com NFC. O sistema lê o identificador do chip, grava na conta e mostra "Carteirinha vinculada".
+* **Situação alternativa:** se o celular do aluno não tiver NFC, ele pode vincular a carteirinha no primeiro check-in: o operador lê a carteirinha, informa o RA do aluno e confirma o vínculo.
+* **Situação alternativa:** o aluno pode trocar a carteirinha vinculada (perda ou segunda via) repetindo o processo; o vínculo anterior deixa de valer.
+* **Erros:** se a carteirinha já estiver vinculada a outra conta, o sistema recusa e mostra "Esta carteirinha já está vinculada a outro usuário".
+* **Erros:** se o navegador não permitir a leitura por NFC, o sistema avisa e orienta a usar a alternativa acima.
+* **Permissões:** cada aluno vincula apenas a própria carteirinha.
+
+**Prioridade:** Must
+**Telas/fluxos:** Minha carteirinha → aguardando aproximação → "Carteirinha vinculada"; estados "já vinculada a outro usuário" e "NFC indisponível".
