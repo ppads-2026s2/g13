@@ -1,13 +1,14 @@
 // ============================================================
 // SESSÕES — CRUD, CONFLITO DE USO DO ESPAÇO E OCUPAÇÃO (organizador)
-// O local é escolhido em dois passos: primeiro o campus, depois um dos
-// espaços (prédio + sala) cadastrados nesse campus.
+// Presencial: o local é escolhido em dois passos (campus e depois o espaço).
+// EaD (Sprint 4): não tem sala; recebe o link da transmissão no MackPlay (YouTube).
 // ============================================================
 import { supabase } from "./config.js";
 import { estado, avisar, aoAvisar, buscarCampus, buscarEspaco, buscarEvento, ehOrganizador } from "./estado.js";
 import {
   mostrarMensagem, traduzirErro, escaparHtml, formatarData, formatarPeriodo, formatarHorario,
-  normalizarHorarioEnvio, dataHojeLocal, maiorData, descreverEspaco, definirAtributo
+  normalizarHorarioEnvio, dataHojeLocal, maiorData, descreverEspaco, definirAtributo,
+  extrairIdYoutube, badgeModalidade
 } from "./utils.js";
 
 const formSessao = document.getElementById("form-sessao");
@@ -30,6 +31,41 @@ const listaSessoes = document.getElementById("lista-sessoes");
 const cancelarSessao = document.getElementById("cancelar-sessao");
 const tituloFormSessao = document.getElementById("titulo-form-sessao");
 const filtroEventoSessao = document.getElementById("filtro-evento-sessao");
+const linkSessao = document.getElementById("link-sessao");
+const dicaLinkSessao = document.getElementById("dica-link-sessao");
+
+// Vagas usadas nas transmissões EaD, que não têm limite físico
+const VAGAS_EAD_PADRAO = 100000;
+
+function modalidadeSelecionada() {
+  return formSessao.querySelector("input[name='modalidade-sessao']:checked")?.value || "presencial";
+}
+
+// Mostra os campos de sala (presencial) ou de transmissão (EaD)
+function aplicarModalidadeForm() {
+  const ead = modalidadeSelecionada() === "ead";
+
+  formSessao.querySelectorAll(".bloco-presencial").forEach((el) => { el.hidden = ead; });
+  formSessao.querySelectorAll(".bloco-ead").forEach((el) => { el.hidden = !ead; });
+
+  campusSessao.required = !ead;
+  espacoSessao.required = !ead;
+  linkSessao.required = ead;
+  vagasSessao.closest(".form-group").hidden = ead;
+  vagasSessao.required = !ead;
+
+  if (ead) {
+    agendaEspaco.hidden = true;
+  } else {
+    atualizarAgendaEspaco();
+  }
+}
+
+function definirModalidadeForm(modalidade) {
+  const radio = formSessao.querySelector(`input[name='modalidade-sessao'][value='${modalidade}']`);
+  if (radio) radio.checked = true;
+  aplicarModalidadeForm();
+}
 
 // Data original da sessão em edição (libera datas passadas ao editar)
 let dataOriginalSessao = null;
@@ -171,6 +207,10 @@ function atualizarLimiteVagas() {
 // Ocupação do espaço na data (mostra o conflito antes de salvar)
 // ------------------------------------------------------------
 async function atualizarAgendaEspaco() {
+  if (modalidadeSelecionada() === "ead") {
+    agendaEspaco.hidden = true;
+    return;
+  }
   const espaco = buscarEspaco(espacoSessao.value);
   const data = dataSessao.value;
 
@@ -264,7 +304,7 @@ export async function carregarSessoes() {
     .from("sessoes")
     .select(`
       id, titulo, descricao, data, horario_inicio, horario_fim, vagas_totais, permite_fila,
-      evento_id, espaco_id,
+      evento_id, espaco_id, modalidade, link_transmissao,
       eventos ( nome ),
       espacos ( nome, numero_predio, sala, capacidade, campus ( nome ) )
     `)
@@ -320,13 +360,21 @@ export async function carregarSessoes() {
               <td>${formatarData(sessao.data)}</td>
               <td>${formatarHorario(sessao.horario_inicio)} às ${formatarHorario(sessao.horario_fim)}</td>
               <td>
-                <strong>${escaparHtml(espaco?.campus?.nome || "—")}</strong><br>
-                ${escaparHtml(descreverEspaco(espaco, false))}<br>
-                <small class="texto-secundario">cap. ${escaparHtml(espaco?.capacidade)}</small>
+                ${sessao.modalidade === "ead" ? `
+                  ${badgeModalidade("ead")}<br>
+                  <a href="${escaparHtml(sessao.link_transmissao)}" target="_blank" rel="noopener" class="link-discreto">Transmissão no MackPlay ↗</a>
+                ` : `
+                  ${badgeModalidade("presencial")}<br>
+                  <strong>${escaparHtml(espaco?.campus?.nome || "—")}</strong><br>
+                  ${escaparHtml(descreverEspaco(espaco, false))}<br>
+                  <small class="texto-secundario">cap. ${escaparHtml(espaco?.capacidade)}</small>
+                `}
               </td>
               <td>
-                <strong>${oc.confirmadas}/${escaparHtml(sessao.vagas_totais)}</strong><br>
-                <small class="texto-secundario">${sessao.permite_fila ? `fila: ${oc.em_fila}` : "sem fila"}</small>
+                ${sessao.modalidade === "ead"
+                  ? `<strong>${oc.confirmadas}</strong><br><small class="texto-secundario">vagas ilimitadas</small>`
+                  : `<strong>${oc.confirmadas}/${escaparHtml(sessao.vagas_totais)}</strong><br>
+                     <small class="texto-secundario">${sessao.permite_fila ? `fila: ${oc.em_fila}` : "sem fila"}</small>`}
               </td>
               <td class="actions-cell">
                 <button class="primary" data-inscritos-sessao="${sessao.id}" data-evento="${sessao.evento_id}">Inscritos</button>
@@ -360,12 +408,14 @@ async function editarSessao(id) {
 
   sessaoId.value = data.id;
   eventoSessao.value = String(data.evento_id);
+  definirModalidadeForm(data.modalidade || "presencial");
+  linkSessao.value = data.link_transmissao || "";
 
   // Seleciona o campus do espaço e depois o próprio espaço
   const espacoDaSessao = buscarEspaco(data.espaco_id);
   campusSessao.value = espacoDaSessao ? String(espacoDaSessao.campus_id) : "";
   preencherSelectEspacos();
-  espacoSessao.value = String(data.espaco_id);
+  espacoSessao.value = data.espaco_id ? String(data.espaco_id) : "";
   tituloSessao.value = data.titulo || "";
   vagasSessao.value = data.vagas_totais;
   descricaoSessao.value = data.descricao || "";
@@ -399,6 +449,7 @@ function limparFormSessao(manterEvento = false) {
   if (manterEvento && eventoAtual) eventoSessao.value = eventoAtual;
   if (manterEvento && campusAtual) campusSessao.value = campusAtual;
 
+  aplicarModalidadeForm();
   preencherSelectEspacos();
   atualizarLimitesSessao();
   atualizarLimiteVagas();
@@ -450,6 +501,11 @@ async function salvarSessao(event) {
 
   if (!evento) {
     mostrarMensagem("Selecione o evento da sessão.", "erro");
+    return;
+  }
+
+  if (modalidadeSelecionada() === "ead") {
+    await salvarSessaoEad(evento, editando);
     return;
   }
 
@@ -542,6 +598,8 @@ async function salvarSessao(event) {
   const dados = {
     evento_id: Number(eventoSessao.value),
     espaco_id: Number(espacoSessao.value),
+    modalidade: "presencial",
+    link_transmissao: null,
     titulo,
     descricao: descricaoSessao.value.trim() || null,
     data,
@@ -568,11 +626,82 @@ async function salvarSessao(event) {
   avisar("sessoes-alteradas");
 }
 
+// Sessão EaD: transmitida pelo MackPlay no YouTube (sem sala, sem conflito de espaço)
+async function salvarSessaoEad(evento, editando) {
+  const titulo = tituloSessao.value.trim();
+  const link = linkSessao.value.trim();
+  const data = dataSessao.value;
+  const inicio = inicioSessao.value;
+  const fim = fimSessao.value;
+
+  if (!extrairIdYoutube(link)) {
+    mostrarMensagem("Informe um link válido do YouTube (vídeo ou live do MackPlay).", "erro");
+    linkSessao.focus();
+    return;
+  }
+  if (!titulo) {
+    mostrarMensagem("Informe o título da sessão.", "erro");
+    return;
+  }
+  if (data < dataHojeLocal() && data !== dataOriginalSessao) {
+    mostrarMensagem("Não é possível agendar sessões em datas passadas.", "erro");
+    return;
+  }
+  if (data < evento.data_inicio || data > evento.data_fim) {
+    mostrarMensagem(
+      `A data da sessão precisa estar dentro do período do evento (${formatarPeriodo(evento.data_inicio, evento.data_fim)}).`,
+      "erro"
+    );
+    return;
+  }
+  if (fim <= inicio) {
+    mostrarMensagem("O horário de término deve ser posterior ao horário de início.", "erro");
+    return;
+  }
+
+  const dados = {
+    evento_id: evento.id,
+    espaco_id: null,
+    modalidade: "ead",
+    link_transmissao: link,
+    titulo,
+    descricao: descricaoSessao.value.trim() || null,
+    data,
+    horario_inicio: normalizarHorarioEnvio(inicio),
+    horario_fim: normalizarHorarioEnvio(fim),
+    vagas_totais: VAGAS_EAD_PADRAO,
+    permite_fila: false
+  };
+
+  const { error } = editando
+    ? await supabase.from("sessoes").update(dados).eq("id", sessaoId.value)
+    : await supabase.from("sessoes").insert(dados);
+
+  if (error) {
+    mostrarMensagem(traduzirErro(error), "erro");
+    return;
+  }
+
+  mostrarMensagem(editando ? "Transmissão EaD atualizada com sucesso." : "Transmissão EaD agendada com sucesso.");
+  limparFormSessao(true);
+  avisar("sessoes-alteradas");
+}
+
 // ------------------------------------------------------------
 // Inicialização
 // ------------------------------------------------------------
 export function inicializarSessoes() {
   formSessao.addEventListener("submit", salvarSessao);
+  formSessao.querySelectorAll("input[name='modalidade-sessao']").forEach((radio) => {
+    radio.addEventListener("change", aplicarModalidadeForm);
+  });
+  linkSessao.addEventListener("input", () => {
+    const valido = !linkSessao.value.trim() || extrairIdYoutube(linkSessao.value);
+    dicaLinkSessao.textContent = valido
+      ? "Cole o link do vídeo ou da live do canal MackPlay."
+      : "Link do YouTube não reconhecido.";
+    dicaLinkSessao.classList.toggle("alerta", !valido);
+  });
   cancelarSessao.addEventListener("click", () => limparFormSessao(false));
   document.getElementById("atualizar-sessoes").addEventListener("click", () => carregarSessoes());
   filtroEventoSessao.addEventListener("change", () => carregarSessoes());

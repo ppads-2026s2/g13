@@ -9,7 +9,7 @@ import { estado, aoAvisar, ehOrganizador, buscarEvento } from "./estado.js";
 import { cancelarInscricao } from "./inscricoes-api.js";
 import {
   mostrarMensagem, traduzirErro, escaparHtml, formatarData, formatarHorario, formatarDataHora,
-  formatarPeriodo, badgeStatus, rotuloStatus, normalizarTexto, baixarCsv, descreverEspaco
+  formatarPeriodo, badgeStatus, rotuloStatus, normalizarTexto, baixarCsv, descreverEspaco, descreverLocalSessao
 } from "./utils.js";
 
 const selectEvento = document.getElementById("gestao-evento");
@@ -50,7 +50,7 @@ async function carregarSessoesDoEvento(sessaoSelecionada = "") {
   const [sessoesRes, ocupacaoRes] = await Promise.all([
     supabase
       .from("sessoes")
-      .select("id, titulo, data, horario_inicio, horario_fim, vagas_totais, permite_fila, espacos ( nome, numero_predio, sala, campus ( nome ) )")
+      .select("id, titulo, data, horario_inicio, horario_fim, vagas_totais, permite_fila, modalidade, espacos ( nome, numero_predio, sala, campus ( nome ) )")
       .eq("evento_id", eventoId)
       .order("data", { ascending: true })
       .order("horario_inicio", { ascending: true }),
@@ -181,7 +181,7 @@ function renderizarTabelaSessoes(sessaoId) {
             <tr>
               <td><strong>${escaparHtml(s.titulo)}</strong></td>
               <td>${formatarData(s.data)}<br><small class="texto-secundario">${formatarHorario(s.horario_inicio)} às ${formatarHorario(s.horario_fim)}</small></td>
-              <td>${escaparHtml(descreverEspaco(s.espacos))}</td>
+              <td>${escaparHtml(descreverLocalSessao(s))}</td>
               <td>
                 <strong>${s.confirmadas}/${s.vagas_totais}</strong>
                 <div class="barra-ocupacao mini"><div style="width:${pct}%"></div></div>

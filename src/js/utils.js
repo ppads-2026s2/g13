@@ -180,3 +180,45 @@ export function baixarCsv(nomeArquivo, cabecalho, linhas) {
   link.remove();
   URL.revokeObjectURL(url);
 }
+
+// ------------------------------------------------------------
+// Sprint 4: modalidade (presencial / EaD) e transmissões do YouTube
+// ------------------------------------------------------------
+
+// Extrai o ID do vídeo de um link do YouTube (watch, youtu.be, live, embed, shorts)
+export function extrairIdYoutube(url) {
+  const texto = String(url || "").trim();
+  const padroes = [
+    /youtube\.com\/watch\?(?:.*&)?v=([\w-]{11})/,
+    /youtu\.be\/([\w-]{11})/,
+    /youtube\.com\/(?:live|embed|shorts)\/([\w-]{11})/
+  ];
+  for (const padrao of padroes) {
+    const achou = texto.match(padrao);
+    if (achou) return achou[1];
+  }
+  return null;
+}
+
+// Local da sessão para exibição (EaD não tem sala)
+export function descreverLocalSessao(sessao) {
+  if (sessao?.modalidade === "ead") return "EaD — MackPlay (YouTube)";
+  return descreverEspaco(sessao?.espacos);
+}
+
+export function rotuloModalidade(modalidade) {
+  return modalidade === "ead" ? "EaD" : "Presencial";
+}
+
+export function badgeModalidade(modalidade) {
+  return `<span class="modalidade-chip ${modalidade === "ead" ? "ead" : "presencial"}">${rotuloModalidade(modalidade)}</span>`;
+}
+
+// Minutos em texto ("1 h 05 min", "45 min")
+export function formatarMinutos(minutos) {
+  const m = Math.max(0, Math.round(Number(minutos) || 0));
+  if (m < 60) return `${m} min`;
+  const h = Math.floor(m / 60);
+  const r = m % 60;
+  return r ? `${h} h ${String(r).padStart(2, "0")} min` : `${h} h`;
+}

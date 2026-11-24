@@ -4,11 +4,12 @@
 // da inscrição do usuário em cada uma.
 // ============================================================
 import { supabase } from "./config.js";
-import { estado, aoAvisar } from "./estado.js";
+import { estado, aoAvisar, avisar, ehOrganizador } from "./estado.js";
 import { inscreverEmSessao, cancelarInscricao } from "./inscricoes-api.js";
 import {
   mostrarMensagem, traduzirErro, escaparHtml, formatarDataComDia, formatarHorario,
-  dataHojeLocal, descreverEspaco, normalizarTexto, sessaoJaComecou
+  dataHojeLocal, descreverEspaco, normalizarTexto, sessaoJaComecou,
+  descreverLocalSessao, badgeModalidade, rotuloModalidade
 } from "./utils.js";
 
 const listaCatalogo = document.getElementById("lista-catalogo");
@@ -18,6 +19,7 @@ const filtroDataDe = document.getElementById("filtro-data-de");
 const filtroDataAte = document.getElementById("filtro-data-ate");
 const filtroComVagas = document.getElementById("filtro-com-vagas");
 const contadorCatalogo = document.getElementById("contador-catalogo");
+const avisoModalidade = document.getElementById("aviso-modalidade-catalogo");
 
 let sessoesCatalogo = [];
 
@@ -49,6 +51,7 @@ export async function carregarCatalogo() {
       .from("sessoes")
       .select(`
         id, titulo, descricao, data, horario_inicio, horario_fim, vagas_totais, permite_fila, evento_id,
+        modalidade, link_transmissao,
         eventos ( nome ),
         espacos ( nome, numero_predio, sala, campus ( nome, endereco ) )
       `)
@@ -83,7 +86,20 @@ export async function carregarCatalogo() {
     i.horario_fim > s.horario_inicio
   ) || null;
 
-  sessoesCatalogo = sessoesRes.data.map((s) => {
+  // RN13: o participante só vê as palestras da sua modalidade (presencial ou EaD)
+  const minhaModalidade = estado.perfil?.modalidade || "presencial";
+  const visiveis = ehOrganizador()
+    ? sessoesRes.data
+    : sessoesRes.data.filter((s) => (s.modalidade || "presencial") === minhaModalidade);
+
+  if (avisoModalidade) {
+    avisoModalidade.hidden = ehOrganizador();
+    avisoModalidade.innerHTML = minhaModalidade === "ead"
+      ? `Você é aluno <strong>EaD</strong>: aqui aparecem as palestras transmitidas pelo <strong>MackPlay</strong>. A presença é registrada assistindo pela página da palestra.`
+      : `Você é aluno <strong>presencial</strong>: aqui aparecem as palestras nas salas do campus. A presença é registrada pelo QR Code do telão.`;
+  }
+
+  sessoesCatalogo = visiveis.map((s) => {
     const oc = ocupacao.get(s.id) || { confirmadas: 0, em_fila: 0 };
     return {
       ...s,
@@ -91,6 +107,7 @@ export async function carregarCatalogo() {
       emFila: oc.em_fila,
       disponiveis: Math.max(0, s.vagas_totais - oc.confirmadas),
       encerrada: sessaoJaComecou(s.data, s.horario_inicio),
+      aoVivo: s.modalidade === "ead" && sessaoAoVivo(s),
       minha: minhasAtivas.get(s.id) || null,
       conflito: minhasAtivas.has(s.id) ? null : conflitoDeHorario(s)
     };
@@ -113,7 +130,8 @@ function filtrarSessoes() {
     if (somenteComVagas && (s.disponiveis === 0 || s.encerrada)) return false;
     if (busca) {
       const texto = normalizarTexto(
-        [s.titulo, s.descricao, s.eventos?.nome, descreverEspaco(s.espacos), s.espacos?.campus?.endereco].join(" ")
+        [s.titulo, s.descricao, s.eventos?.nome, descreverLocalSessao(s), s.espacos?.campus?.endereco,
+         rotuloModalidade(s.modalidade)].join(" ")
       );
       if (!texto.includes(busca)) return false;
     }
@@ -121,7 +139,20 @@ function filtrarSessoes() {
   });
 }
 
+// Transmissão EaD acontecendo agora (10 min antes do início até 30 min após o fim)
+function sessaoAoVivo(s) {
+  const agora = new Date();
+  const inicio = new Date(`${s.data}T${formatarHorario(s.horario_inicio)}:00`);
+  const fim = new Date(`${s.data}T${formatarHorario(s.horario_fim)}:00`);
+  return agora >= new Date(inicio.getTime() - 10 * 60000) && agora <= new Date(fim.getTime() + 30 * 60000);
+}
+
 function htmlSituacaoVagas(s) {
+  if (s.modalidade === "ead") {
+    return s.aoVivo
+      ? `<span class="vagas-chip ao-vivo">● Ao vivo no MackPlay</span>`
+      : `<span class="vagas-chip livre">Transmissão MackPlay</span>`;
+  }
   if (s.encerrada) return `<span class="vagas-chip encerrada">Inscrições encerradas</span>`;
   if (s.disponiveis > 0) {
     const classe = s.disponiveis <= Math.max(3, Math.ceil(s.vagas_totais * 0.1)) ? "ultimas" : "livre";
@@ -134,6 +165,14 @@ function htmlSituacaoVagas(s) {
 
 function htmlAcoes(s) {
   const titulo = escaparHtml(s.titulo);
+
+  if (s.minha?.status === "confirmada" && s.modalidade === "ead") {
+    return `
+      <span class="status-badge status-confirmada">Você está inscrito</span>
+      ${s.aoVivo && s.link_transmissao ? `<a class="btn-red btn-pequeno" href="${escaparHtml(s.link_transmissao)}" target="_blank" rel="noopener">▶ Assistir no MackPlay</a>` : ""}
+      ${s.encerrada ? "" : `<button class="btn-outline btn-pequeno" data-cancelar="${s.minha.inscricao_id}" data-titulo="${titulo}">Cancelar inscrição</button>`}
+    `;
+  }
 
   if (s.minha?.status === "confirmada") {
     return `
@@ -184,10 +223,12 @@ function renderizarCatalogo() {
 
   listaCatalogo.innerHTML = sessoes.map((s) => {
     const ocupacaoPct = Math.min(100, Math.round((s.confirmadas / s.vagas_totais) * 100));
+    const ead = s.modalidade === "ead";
     return `
-      <article class="sessao-card ${s.minha ? "inscrito" : ""}">
+      <article class="sessao-card ${s.minha ? "inscrito" : ""} ${ead ? "ead" : ""}">
         <div class="sessao-card-topo">
           <span class="evento-chip">${escaparHtml(s.eventos?.nome)}</span>
+          ${ehOrganizador() ? badgeModalidade(s.modalidade) : ""}
           ${htmlSituacaoVagas(s)}
         </div>
         <h3>${escaparHtml(s.titulo)}</h3>
@@ -195,12 +236,15 @@ function renderizarCatalogo() {
         <dl class="sessao-info">
           <div><dt>Data</dt><dd>${formatarDataComDia(s.data)}</dd></div>
           <div><dt>Horário</dt><dd>${formatarHorario(s.horario_inicio)} às ${formatarHorario(s.horario_fim)}</dd></div>
-          <div><dt>Local</dt><dd>${escaparHtml(descreverEspaco(s.espacos))}</dd></div>
+          <div><dt>Local</dt><dd>${escaparHtml(descreverLocalSessao(s))}</dd></div>
         </dl>
+        ${ead ? `
+        <p class="ocupacao-texto">${s.confirmadas} aluno(s) inscrito(s) · vagas ilimitadas</p>
+        ` : `
         <div class="barra-ocupacao" title="${s.confirmadas} de ${s.vagas_totais} vagas ocupadas">
           <div style="width: ${ocupacaoPct}%"></div>
         </div>
-        <p class="ocupacao-texto">${s.confirmadas} de ${s.vagas_totais} vagas ocupadas</p>
+        <p class="ocupacao-texto">${s.confirmadas} de ${s.vagas_totais} vagas ocupadas</p>`}
         <div class="sessao-card-acoes">${htmlAcoes(s)}</div>
       </article>
     `;

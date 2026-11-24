@@ -14,6 +14,11 @@ export function ehOrganizador() {
   return estado.perfil?.tipo === "organizador";
 }
 
+// Monitor/voluntário: só registra a presença dos alunos pelo RA
+export function ehMonitor() {
+  return estado.perfil?.tipo === "monitor";
+}
+
 export function buscarCampus(id) {
   return estado.campus.find((c) => String(c.id) === String(id));
 }

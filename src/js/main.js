@@ -1,11 +1,12 @@
 // ============================================================
 // PONTO DE ENTRADA DA APLICAÇÃO
 // - Inicializa as telas
-// - Controla o menu lateral de acordo com o perfil (participante / organizador)
+// - Controla o menu lateral de acordo com o perfil
+//   (participante / organizador / monitor-voluntário)
 // - Reage ao login e ao logout
 // ============================================================
 import { configuracaoValida } from "./config.js";
-import { estado, ehOrganizador, aoAvisar } from "./estado.js";
+import { estado, ehOrganizador, ehMonitor, aoAvisar, avisar } from "./estado.js";
 import { mostrarMensagem } from "./utils.js";
 import { iniciarAutenticacao } from "./auth.js";
 import { inicializarCampus, carregarCampus, limparFormCampus } from "./campus.js";
@@ -15,6 +16,13 @@ import { inicializarSessoes, carregarSessoes } from "./sessoes.js";
 import { inicializarCatalogo, carregarCatalogo } from "./catalogo.js";
 import { inicializarMinhasInscricoes, carregarMinhasInscricoes } from "./minhas-inscricoes.js";
 import { inicializarGestao, carregarGestao, abrirGestao } from "./gestao-inscricoes.js";
+// Sprint 4
+import { inicializarPresenca } from "./presenca.js";
+import { capturarFormularioDaUrl, formularioPendente, inicializarFormularioEad } from "./ead.js";
+import { inicializarMateriais } from "./materiais.js";
+import { inicializarCertificados, mostrarVerificacao } from "./certificados.js";
+import { inicializarPessoas } from "./pessoas.js";
+import { inicializarRelatorios } from "./relatorios.js";
 
 const app = document.getElementById("app");
 const telaCarregando = document.getElementById("tela-carregando");
@@ -29,8 +37,17 @@ const TITULOS = {
   "espacos": "GESTÃO DE ESPAÇOS",
   "eventos": "GESTÃO DE EVENTOS",
   "sessoes": "GESTÃO DE SESSÕES",
-  "gestao-inscricoes": "GESTÃO DE INSCRIÇÕES"
+  "gestao-inscricoes": "GESTÃO DE INSCRIÇÕES",
+  "meus-certificados": "MEUS CERTIFICADOS",
+  "presenca-ead": "CONFIRMAÇÃO DE PRESENÇA — EAD",
+  "presenca": "REGISTRO DE PRESENÇA",
+  "materiais": "MATERIAIS DAS SESSÕES",
+  "pessoas": "CERTIFICADOS",
+  "relatorios": "RELATÓRIOS"
 };
+
+// Telas abertas por links/botões (não aparecem no menu)
+const ABAS_SEM_MENU = ["presenca-ead"];
 
 const sidebar = document.getElementById("sidebar");
 const sidebarFundo = document.getElementById("sidebar-fundo");
@@ -73,16 +90,36 @@ function inicializarMenu() {
 }
 
 // ------------------------------------------------------------
+// Perfis e permissões
+//   data-perfil="organizador" -> só organizadores
+//   data-perfil="monitor"     -> só monitores/voluntários
+//   data-perfil="geral"       -> alunos e organizadores (não aparece para o monitor)
+// ------------------------------------------------------------
+function perfilPodeVer(perfilDoItem) {
+  if (perfilDoItem === "organizador") return ehOrganizador();
+  if (perfilDoItem === "monitor") return ehMonitor();
+  if (perfilDoItem === "geral") return !ehMonitor();
+  return true;
+}
+
+function abaInicialDoPerfil() {
+  if (ehMonitor()) return "presenca";
+  if (ehOrganizador()) return "sessoes";
+  return "catalogo";
+}
+
+// ------------------------------------------------------------
 // Telas (cada item do menu abre uma seção)
 // ------------------------------------------------------------
 function abaPermitida(nomeAba) {
+  if (ABAS_SEM_MENU.includes(nomeAba)) return !ehMonitor();
   const botao = document.querySelector(`.nav-item[data-tab="${nomeAba}"]`);
   if (!botao) return false;
-  return botao.dataset.perfil !== "organizador" || ehOrganizador();
+  return perfilPodeVer(botao.dataset.perfil);
 }
 
 function ativarAba(nomeAba) {
-  if (!abaPermitida(nomeAba)) nomeAba = "catalogo";
+  if (!abaPermitida(nomeAba)) nomeAba = abaInicialDoPerfil();
 
   document.querySelectorAll(".nav-item").forEach((b) => {
     const ativo = b.dataset.tab === nomeAba;
@@ -99,21 +136,27 @@ function ativarAba(nomeAba) {
 
   abrirMenuMobile(false);
   window.scrollTo({ top: 0, behavior: "instant" });
+
+  // Avisa as telas (cada uma carrega seus dados quando é aberta)
+  avisar("aba-ativada", { aba: nomeAba });
 }
 
-// Mostra ou esconde os itens do menu e as seções exclusivas do organizador
+// Mostra ou esconde os itens do menu conforme o perfil
 function aplicarPermissoes() {
-  const organizador = ehOrganizador();
-
-  document.querySelectorAll(".sidebar [data-perfil='organizador']").forEach((elemento) => {
-    elemento.hidden = !organizador;
+  document.querySelectorAll(".sidebar [data-perfil]").forEach((elemento) => {
+    const pode = perfilPodeVer(elemento.dataset.perfil);
+    elemento.hidden = !pode;
     const secao = elemento.dataset.tab && document.getElementById(elemento.dataset.tab);
-    if (secao && !organizador) secao.classList.remove("active");
+    if (secao && !pode) secao.classList.remove("active");
   });
 
   usuarioNome.textContent = estado.perfil?.nome || "";
-  usuarioPerfil.textContent = organizador ? "Organizador" : "Participante";
-  usuarioPerfil.classList.toggle("organizador", organizador);
+  let rotulo = estado.perfil?.modalidade === "ead" ? "Aluno EaD" : "Aluno presencial";
+  if (ehOrganizador()) rotulo = "Organizador";
+  if (ehMonitor()) rotulo = "Monitor / Voluntário";
+  usuarioPerfil.textContent = rotulo;
+  usuarioPerfil.classList.toggle("organizador", ehOrganizador());
+  usuarioPerfil.classList.toggle("monitor", ehMonitor());
 }
 
 // ------------------------------------------------------------
@@ -125,14 +168,26 @@ async function aoEntrar() {
   telaCarregando.hidden = true;
   app.hidden = false;
 
-  let abaInicial = ehOrganizador() ? "sessoes" : "catalogo";
+  // Veio pelo link do formulário de presença EaD? Abre o formulário.
+  const sessaoFormulario = formularioPendente();
+  let abaInicial = abaInicialDoPerfil();
   try { abaInicial = sessionStorage.getItem("aba-atual") || abaInicial; } catch { /* sem armazenamento */ }
-  ativarAba(abaInicial);
+  if (ABAS_SEM_MENU.includes(abaInicial)) abaInicial = "minhas-inscricoes";
 
-  // Dados usados por todos os perfis (campus antes dos espaços, que dependem dele)
-  await carregarCampus();
-  await Promise.all([carregarEspacos(), carregarEventos()]);
-  await Promise.all([carregarCatalogo(), carregarMinhasInscricoes()]);
+  if (sessaoFormulario && !ehMonitor()) {
+    ativarAba("presenca-ead");
+    avisar("abrir-formulario-ead", { sessaoId: sessaoFormulario });
+  } else {
+    ativarAba(abaInicial);
+  }
+
+  // O monitor usa só a tela de registro de presença
+  if (!ehMonitor()) {
+    // Dados usados por alunos e organizadores (campus antes dos espaços, que dependem dele)
+    await carregarCampus();
+    await Promise.all([carregarEspacos(), carregarEventos()]);
+    await Promise.all([carregarCatalogo(), carregarMinhasInscricoes()]);
+  }
 
   // Dados exclusivos do organizador
   if (ehOrganizador()) {
@@ -165,6 +220,16 @@ function iniciar() {
     return;
   }
 
+  // Página pública de verificação de certificado (não exige login)
+  const codigoCertificado = new URLSearchParams(window.location.search).get("certificado");
+  if (codigoCertificado) {
+    mostrarVerificacao(codigoCertificado);
+    return;
+  }
+
+  // Link do formulário de presença EaD: guarda a sessão até o aluno entrar
+  capturarFormularioDaUrl();
+
   inicializarCampus();
   inicializarEspacos();
   inicializarEventos();
@@ -172,6 +237,12 @@ function iniciar() {
   inicializarCatalogo();
   inicializarMinhasInscricoes();
   inicializarGestao();
+  inicializarPresenca();
+  inicializarFormularioEad();
+  inicializarMateriais();
+  inicializarCertificados();
+  inicializarPessoas();
+  inicializarRelatorios();
 
   inicializarMenu();
   document.querySelectorAll(".nav-item").forEach((botao) => {

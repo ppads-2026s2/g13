@@ -64,7 +64,7 @@ async function carregarPerfil(usuario) {
   for (let tentativa = 0; tentativa < 3; tentativa++) {
     const { data, error } = await supabase
       .from("perfis")
-      .select("id, nome, email, ra, tipo")
+      .select("id, nome, email, ra, tipo, modalidade")
       .eq("id", usuario.id)
       .maybeSingle();
 
@@ -144,9 +144,14 @@ export function iniciarAutenticacao({ aoEntrar, aoSair }) {
 
     const nome = cadastroNome.value.trim();
     const ra = cadastroRa.value.trim();
+    const modalidade = formCadastro.querySelector("input[name='cadastro-modalidade']:checked")?.value;
     const email = cadastroEmail.value.trim();
     const senha = cadastroSenha.value;
 
+    if (modalidade !== "presencial" && modalidade !== "ead") {
+      avisoAuth("Escolha se você é aluno presencial ou EaD.");
+      return;
+    }
     if (!nome) {
       avisoAuth("Informe seu nome.");
       return;
@@ -170,7 +175,7 @@ export function iniciarAutenticacao({ aoEntrar, aoSair }) {
       email,
       password: senha,
       options: {
-        data: { nome, ra },
+        data: { nome, ra, modalidade },
         emailRedirectTo: `${window.location.origin}${window.location.pathname}`
       }
     });
