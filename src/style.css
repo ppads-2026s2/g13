@@ -188,6 +188,43 @@ body.menu-recolhido .sidebar {
   width: var(--sidebar-recolhida);
 }
 
+/* A barra de rolagem do Windows "comia" parte do menu e tirava os ícones do
+   centro: o menu continua rolando (roda do mouse/toque), mas sem a barra visível */
+.sidebar {
+  scrollbar-width: none;
+}
+
+.sidebar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Quando o menu não cabe na altura da tela, o botão ☰ e a lista não podem
+   ser "espremidos" (era isso que cortava o ☰ no topo) */
+.sidebar > * {
+  flex-shrink: 0;
+}
+
+/* Telas mais baixas (notebook / zoom do Windows em 125–150%): menu mais compacto
+   para caber inteiro sem rolar */
+@media (max-height: 820px) and (min-width: 851px) {
+  .sidebar-toggle {
+    height: 56px;
+  }
+
+  .sidebar-nav {
+    padding-top: 6px;
+    padding-bottom: 10px;
+  }
+
+  .nav-item {
+    height: 38px;
+  }
+
+  .nav-grupo {
+    margin: 6px 0 2px;
+  }
+}
+
 /* Os ícones não mudam de lugar: os nomes somem suavemente e o título do
    grupo vira uma linha divisória, sem a lista "pular" */
 body.menu-recolhido .nav-label {
@@ -1402,4 +1439,204 @@ tbody tr {
   font-size: 12px;
   font-weight: 600;
   color: #991b1b;
+}
+
+/* ============================================================
+   SPRINT 4 — MODALIDADE, PRESENÇA (MONITOR), FORMULÁRIO EAD, MATERIAIS, CERTIFICADOS E RELATÓRIOS
+   ============================================================ */
+:root {
+  --ead: #5b3fd1;
+  --ead-claro: #efebff;
+  --ok: #0f7a3f;
+  --ok-claro: #dcf5e6;
+  --pendente: #8a5a00;
+  --pendente-claro: #fff3d6;
+  --barra: #334155;
+}
+
+.link-discreto { color: #1f4fd1; font-weight: 600; font-size: 13px; text-decoration: none; }
+.link-discreto:hover { text-decoration: underline; }
+.nota-pequena { font-size: 12px; color: var(--text-muted); margin: 10px 0 0; }
+
+/* Seletor de modalidade (cadastro do aluno e da sessão) */
+.seletor-modalidade {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.seletor-modalidade.compacto { margin-bottom: 4px; }
+.escolha-modalidade { border: none; padding: 0; margin: 0; }
+.escolha-modalidade legend { margin-bottom: 8px; }
+.opcao-modalidade { position: relative; cursor: pointer; }
+.opcao-modalidade input { position: absolute; opacity: 0; pointer-events: none; }
+.opcao-modalidade span {
+  display: flex; flex-direction: column; gap: 2px;
+  border: 1.5px solid var(--input-border); border-radius: 12px; padding: 12px 14px;
+  transition: border-color .2s, background-color .2s, box-shadow .2s;
+}
+.opcao-modalidade small { color: var(--text-muted); font-size: 12px; font-weight: 500; }
+.opcao-modalidade input:checked + span {
+  border-color: var(--primary-red); background: #fff5f5;
+  box-shadow: 0 0 0 3px rgba(227, 29, 35, .12);
+}
+.opcao-modalidade input[value="ead"]:checked + span {
+  border-color: var(--ead); background: var(--ead-claro); box-shadow: 0 0 0 3px rgba(91, 63, 209, .15);
+}
+.opcao-modalidade input:focus-visible + span { outline: 2px solid var(--primary-red); outline-offset: 2px; }
+
+.modalidade-chip {
+  display: inline-block; font-size: 11px; font-weight: 800; letter-spacing: .4px;
+  padding: 3px 9px; border-radius: 999px; text-transform: uppercase;
+}
+.modalidade-chip.presencial { background: #e8edf3; color: #2b3a4d; }
+.modalidade-chip.ead { background: var(--ead-claro); color: var(--ead); }
+
+.aviso-modalidade {
+  background: #fff; border: 1px solid var(--card-border); border-left: 4px solid var(--primary-red);
+  border-radius: 12px; padding: 12px 16px; margin: 0 0 18px; font-size: 14px;
+}
+.sessao-card.ead { border-top: 4px solid var(--ead); }
+.vagas-chip.ao-vivo { background: #ffe4e4; color: #b3121a; animation: pulsar 1.6s ease-in-out infinite; }
+.selo-ao-vivo { color: #b3121a; font-weight: 800; font-size: 12px; }
+@keyframes pulsar { 50% { opacity: .55; } }
+
+/* Situações de presença (sempre com texto + símbolo, nunca só cor) */
+.situacao-ok { color: var(--ok); font-weight: 700; }
+.situacao-andamento { color: #1f4fd1; font-weight: 700; }
+.situacao-pendente { color: var(--pendente); font-weight: 600; }
+.resumo-item.validada { border-left-color: var(--ok); }
+
+/* Formulário de presença EaD (aluno) */
+.formulario-ead { max-width: 720px; margin-left: auto; margin-right: auto; }
+.formulario-ead h2 { margin: 4px 0 6px; }
+.formulario-ead-selo {
+  display: inline-block; margin: 0; font-size: 11px; font-weight: 800; letter-spacing: .6px;
+  text-transform: uppercase; color: var(--ead); background: var(--ead-claro); padding: 4px 10px; border-radius: 999px;
+}
+.form-presenca-ead { display: flex; flex-direction: column; gap: 16px; margin-top: 22px; }
+.confirmacao-ead {
+  align-items: flex-start; border: 1.5px solid var(--input-border); border-radius: 12px; padding: 14px 16px;
+  font-size: 15px; line-height: 1.45; cursor: pointer;
+}
+.confirmacao-ead input { margin-top: 3px; width: 18px; height: 18px; flex-shrink: 0; }
+.confirmacao-ead:has(input:checked) { border-color: var(--ok); background: var(--ok-claro); }
+.formulario-ead .resultado-checkin { margin-top: 22px; }
+
+/* Registro de presença (monitor/voluntário) */
+.monitor-card .form-group { max-width: 640px; }
+.monitor-form { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px; max-width: 640px; }
+.monitor-ra {
+  flex: 1 1 220px; font-size: 26px; font-weight: 800; letter-spacing: 3px; text-align: center; padding: 14px 16px;
+}
+.monitor-form .btn-red { flex: 0 0 auto; padding: 14px 26px; }
+.monitor-resultado {
+  margin-top: 16px; max-width: 640px; border-radius: 12px; padding: 14px 16px;
+  display: flex; flex-direction: column; gap: 2px; font-size: 15px; animation: aparecer .25s var(--ease);
+}
+.monitor-resultado span { font-size: 13px; }
+.monitor-resultado.ok { background: var(--ok-claro); color: var(--ok); }
+.monitor-resultado.aviso { background: var(--pendente-claro); color: var(--pendente); }
+.monitor-resultado.erro { background: #fde8e8; color: #991b1b; }
+.perfil-badge.monitor { color: var(--ok); }
+
+.form-inline { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; margin-bottom: 18px; }
+.form-inline .form-group { flex: 1 1 220px; }
+
+/* Situações de inscrição/presença (sempre com texto) */
+.status-sem-inscricao { background-color: #ccf2ee; color: #0b5e56; }
+.status-ausente { background-color: #fde2e2; color: #991b1b; }
+.status-confirmada-claro { background-color: #eef6f1; color: #3f6b52; }
+.status-cancelada-claro { background-color: #f1f2f4; color: #6b7280; }
+
+/* Certificados dos alunos (organizador) */
+.cert-alunos-acoes { display: flex; flex-direction: column; gap: 14px; margin-bottom: 16px; }
+.cert-alunos-resumo { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px; font-size: 14px; }
+.link-formulario { background: var(--ead-claro); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+.link-formulario-linha { display: flex; gap: 10px; }
+.link-formulario-linha .custom-input { flex: 1; font-size: 13px; background: #fff; }
+
+/* Janela (modal) */
+.modal-fundo {
+  position: fixed; inset: 0; z-index: 90; background: rgba(15, 18, 25, .45);
+  display: flex; align-items: center; justify-content: center; padding: 16px;
+}
+.modal-caixa {
+  position: relative; background: #fff; border-radius: 20px; padding: 28px;
+  width: min(560px, 100%); max-height: 90vh; overflow: auto; animation: aparecer .3s var(--ease);
+}
+.modal-caixa h2 { margin-top: 0; }
+.modal-fechar { position: absolute; top: 14px; right: 14px; border: none; background: #f0f2f5; width: 36px; height: 36px; border-radius: 50%; cursor: pointer; }
+.resultado-checkin { text-align: center; }
+.resultado-icone {
+  width: 72px; height: 72px; margin: 0 auto 10px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center; font-size: 36px; font-weight: 800; color: #fff;
+}
+.resultado-checkin.ok .resultado-icone { background: var(--ok); }
+.resultado-checkin.erro .resultado-icone { background: var(--primary-red); }
+.resultado-checkin.aviso .resultado-icone { background: var(--pendente); }
+.resultado-checkin h3 { margin: 6px 0; }
+
+/* Materiais */
+.lista-materiais { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.lista-materiais li { display: flex; align-items: center; gap: 12px; border: 1px solid var(--card-border); border-radius: 12px; padding: 10px 14px; }
+.lista-materiais li.bloqueado { background: #f6f7f9; color: var(--text-muted); }
+.material-icone { font-size: 22px; }
+.material-texto { flex: 1; display: flex; flex-direction: column; }
+.material-texto small { color: var(--text-muted); font-size: 12px; }
+.subtitulo-materiais { font-size: 14px; margin: 18px 0 10px; }
+.galeria-fotos { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.galeria-fotos figure { margin: 0; }
+.galeria-fotos img, .foto-bloqueada { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 10px; background: #e3e6eb; display: flex; align-items: center; justify-content: center; }
+.galeria-fotos figcaption { font-size: 12px; margin-top: 4px; display: flex; justify-content: space-between; gap: 6px; align-items: center; }
+
+/* Certificados */
+.certificados-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+.certificado-card { border: 1px solid var(--card-border); border-top: 4px solid var(--primary-red); border-radius: 14px; padding: 16px 18px; display: flex; flex-direction: column; gap: 6px; }
+.certificado-card h3 { margin: 4px 0 0; font-size: 16px; }
+.certificado-card p { margin: 0; }
+.certificado-tipo { font-size: 11px; font-weight: 800; letter-spacing: .6px; text-transform: uppercase; color: var(--primary-red); }
+.certificado-codigo { font-size: 13px; }
+.certificado-acoes { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 6px; }
+.btn-linkedin {
+  background: #0a66c2; color: #fff; border-radius: 999px; padding: 7px 14px; font-weight: 700;
+  font-size: 13px; text-decoration: none; transition: background-color .2s;
+}
+.btn-linkedin:hover { background: #084d93; }
+.verificacao-card { max-width: 520px; }
+.verificacao-dados { display: grid; gap: 8px; margin: 18px 0 0; }
+.verificacao-dados div { display: grid; grid-template-columns: 120px 1fr; gap: 10px; border-bottom: 1px solid var(--card-border); padding-bottom: 8px; }
+.verificacao-dados dt { font-weight: 800; font-size: 12px; text-transform: uppercase; color: var(--text-muted); }
+.verificacao-dados dd { margin: 0; font-weight: 600; }
+
+/* Relatórios */
+.barra-dupla { display: flex; gap: 2px; height: 8px; background: #e3e6eb; border-radius: 4px; overflow: hidden; margin: 8px 0 2px; max-width: 360px; }
+.barra-dupla > div { height: 100%; }
+.parte-inscritos { background: var(--barra); }
+.parte-sem-inscricao { background: #0e9384; }
+.legenda-barra { display: flex; gap: 18px; font-size: 12px; color: var(--text-muted); margin-bottom: 8px; }
+.legenda-barra i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+.cor-inscritos { background: var(--barra); }
+.cor-sem-inscricao { background: #0e9384; }
+.legenda-participantes { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.barra-relatorio { height: 8px; background: #e3e6eb; border-radius: 4px; overflow: hidden; margin: 4px 0; min-width: 80px; }
+.barra-relatorio > div { height: 100%; background: var(--barra); border-radius: 4px; }
+.kpi-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; margin-bottom: 18px; }
+.kpi { background: #f6f7f9; border-radius: 14px; padding: 14px 16px; display: flex; flex-direction: column; gap: 2px; }
+.kpi strong { font-size: 28px; }
+.kpi span { font-weight: 700; font-size: 13px; }
+.kpi small { color: var(--text-muted); font-size: 12px; }
+.sugestao-box { background: #fff8e6; border: 1px solid #f5d98a; border-radius: 12px; padding: 12px 16px; margin-bottom: 18px; font-size: 14px; }
+.sugestao-box strong:first-child { display: block; margin-bottom: 4px; }
+.tabela-relatorio td { vertical-align: top; }
+
+@media (max-width: 850px) {
+  .seletor-modalidade { grid-template-columns: 1fr; }
+  .monitor-form .btn-red { flex: 1 1 100%; }
+}
+
+@media print {
+  .sidebar, .top-header, .app-footer, .section-actions, #mensagem { display: none !important; }
+  .tab-content:not(#relatorios) { display: none !important; }
+  .card { box-shadow: none; border: none; }
 }

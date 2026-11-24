@@ -18,6 +18,7 @@
 --   RN05 - A promoção da fila respeita a ordem de entrada
 --   RN06 - Um participante não pode ter duas inscrições ativas na mesma sessão
 --   RN12 - Um participante não pode se inscrever em sessões diferentes com horários sobrepostos
+--   RN13 a RN17 - Sprint 4 (modalidade, presença, EaD e certificados): ver seção 12
 --   Permissões: organizador gerencia espaços/eventos/sessões/inscrições;
 --               participante consulta o catálogo e gerencia as próprias inscrições
 --
@@ -36,6 +37,8 @@
 -- (seção 8) já entram como organizador ao criar a conta no site.
 -- Para tornar outra conta organizadora (depois de criá-la na aplicação):
 --   update public.perfis set tipo = 'organizador' where email = 'seu-email@exemplo.com';
+-- Monitores/voluntários (registram a presença pelo RA): a pessoa cria a conta no site
+-- e o organizador a transforma em monitor no menu Certificados > Monitores.
 -- ============================================================
 
 -- Habilita a extensão btree_gist para permitir constraints de exclusão com igualdade e intervalo
@@ -129,6 +132,11 @@ alter table public.sessoes add column if not exists descricao text;
 alter table public.sessoes add column if not exists vagas_totais integer;
 alter table public.sessoes add column if not exists permite_fila boolean not null default true;
 
+-- Sprint 4: palestras presenciais (em um espaço) ou EaD (transmitidas pelo MackPlay no YouTube)
+alter table public.sessoes add column if not exists modalidade text not null default 'presencial';
+alter table public.sessoes add column if not exists link_transmissao text;
+alter table public.sessoes alter column espaco_id drop not null;
+
 -- ============================================================
 -- 4. MIGRAÇÃO DO MODELO ORIGINAL
 -- Se a tabela eventos ainda tiver data/horário/espaço,
@@ -218,6 +226,14 @@ alter table public.sessoes drop constraint if exists sessao_vagas_positivas;
 alter table public.sessoes
 add constraint sessao_vagas_positivas check (vagas_totais > 0);
 
+-- Presencial exige um espaço; EaD não tem espaço e exige o link da transmissão
+alter table public.sessoes drop constraint if exists sessao_modalidade_valida;
+alter table public.sessoes
+add constraint sessao_modalidade_valida check (
+  (modalidade = 'presencial' and espaco_id is not null)
+  or (modalidade = 'ead' and espaco_id is null and coalesce(btrim(link_transmissao), '') <> '')
+);
+
 -- Índices para as consultas mais comuns
 create index if not exists idx_sessoes_espaco_data
 on public.sessoes (espaco_id, data);
@@ -252,9 +268,16 @@ create table if not exists public.perfis (
   email text not null,
   ra text,
   tipo text not null default 'participante'
-    check (tipo in ('participante', 'organizador')),
+    check (tipo in ('participante', 'organizador', 'monitor')),
   criado_em timestamptz not null default now()
 );
+
+-- Sprint 4: o aluno é presencial ou EaD. Escolhida no cadastro e travada:
+-- só o organizador altera depois (função definir_modalidade_aluno).
+alter table public.perfis add column if not exists modalidade text not null default 'presencial';
+alter table public.perfis drop constraint if exists perfil_modalidade_valida;
+alter table public.perfis
+add constraint perfil_modalidade_valida check (modalidade in ('presencial', 'ead'));
 
 -- Inscrição de um participante em uma sessão
 create table if not exists public.inscricoes (
@@ -298,7 +321,8 @@ begin
   from public.espacos
   where id = new.espaco_id;
 
-  if new.vagas_totais > v_capacidade then
+  -- Sessões EaD não têm espaço físico, então não há limite de capacidade
+  if new.espaco_id is not null and new.vagas_totais > v_capacidade then
     raise exception 'As vagas da sessão (%) ultrapassam a capacidade do espaço (%).',
       new.vagas_totais, v_capacidade
       using errcode = '23514';
@@ -427,7 +451,7 @@ begin
   from public.organizadores_autorizados
   where lower(email) = lower(new.email);
 
-  insert into public.perfis (id, nome, email, ra, tipo)
+  insert into public.perfis (id, nome, email, ra, tipo, modalidade)
   values (
     new.id,
     coalesce(
@@ -437,7 +461,8 @@ begin
     ),
     new.email,
     coalesce(nullif(btrim(new.raw_user_meta_data ->> 'ra'), ''), v_autorizado.matricula),
-    case when v_autorizado.email is not null then 'organizador' else 'participante' end
+    case when v_autorizado.email is not null then 'organizador' else 'participante' end,
+    case when new.raw_user_meta_data ->> 'modalidade' = 'ead' then 'ead' else 'presencial' end
   )
   on conflict (id) do nothing;
 
@@ -581,6 +606,7 @@ declare
   v_id bigint;
   v_posicao integer;
   v_conflito record;
+  v_perfil record;
 begin
   if v_uid is null then
     raise exception 'Faça login para se inscrever.' using errcode = '28000';
@@ -590,7 +616,8 @@ begin
   -- simultâneas do mesmo aluno, em sessões no mesmo horário, passem juntas (RN12)
   perform pg_advisory_xact_lock(hashtext('inscricao:' || v_uid::text));
 
-  if not exists (select 1 from public.perfis where id = v_uid) then
+  select * into v_perfil from public.perfis where id = v_uid;
+  if not found then
     raise exception 'Perfil de usuário não encontrado.' using errcode = 'P0001';
   end if;
 
@@ -601,6 +628,14 @@ begin
 
   if not found then
     raise exception 'Sessão não encontrada.' using errcode = 'P0001';
+  end if;
+
+  -- RN13: alunos presenciais só participam de palestras presenciais e alunos EaD só de palestras EaD
+  if v_perfil.tipo = 'participante' and v_perfil.modalidade <> v_sessao.modalidade then
+    raise exception '%', case when v_sessao.modalidade = 'ead'
+      then 'Esta palestra é EaD (transmitida pelo MackPlay) e está disponível apenas para alunos EaD.'
+      else 'Esta palestra é presencial e está disponível apenas para alunos presenciais.' end
+      using errcode = 'P0001';
   end if;
 
   if (v_sessao.data + v_sessao.horario_inicio) <= public.agora_local() then
@@ -749,50 +784,7 @@ after update of vagas_totais on public.sessoes
 for each row execute function public.promover_fila_apos_aumento_vagas();
 
 -- Inscrições do usuário logado, com a posição na fila de espera
-create or replace function public.minhas_inscricoes()
-returns table (
-  inscricao_id bigint,
-  status text,
-  inscrito_em timestamptz,
-  posicao_fila bigint,
-  sessao_id bigint,
-  titulo text,
-  data date,
-  horario_inicio time,
-  horario_fim time,
-  evento text,
-  espaco text
-)
-language sql
-stable
-security definer
-set search_path = public
-as $$
-  select
-    i.id,
-    i.status,
-    i.criado_em,
-    case when i.status = 'fila' then (
-      select count(*) from public.inscricoes f
-      where f.sessao_id = i.sessao_id
-        and f.status = 'fila'
-        and (f.criado_em, f.id) <= (i.criado_em, i.id)
-    ) end,
-    s.id,
-    s.titulo,
-    s.data,
-    s.horario_inicio,
-    s.horario_fim,
-    e.nome,
-    c.nome || ' — ' || coalesce(esp.nome || ' — ', '') || 'Prédio ' || esp.numero_predio || ', Sala ' || esp.sala
-  from public.inscricoes i
-  join public.sessoes s on s.id = i.sessao_id
-  join public.eventos e on e.id = s.evento_id
-  join public.espacos esp on esp.id = s.espaco_id
-  join public.campus c on c.id = esp.campus_id
-  where i.participante_id = auth.uid()
-  order by s.data, s.horario_inicio;
-$$;
+-- minhas_inscricoes() está na seção 12 (Sprint 4), pois usa as presenças e os certificados.
 
 -- Ocupação de cada sessão (contagens públicas para usuários logados)
 create or replace view public.vw_ocupacao_sessoes as
@@ -809,6 +801,7 @@ group by s.id;
 -- 10. ROW LEVEL SECURITY (RLS) E PERMISSÕES
 --   - Visitante sem login: nenhum acesso
 --   - Participante: lê campus, espaços, eventos e sessões; vê só as próprias inscrições
+--   - Monitor/voluntário (Sprint 4): registra a presença dos alunos pelo RA (funções da seção 12)
 --   - Organizador: gerencia campus, espaços, eventos e sessões; vê todas as inscrições
 --   - Inscrever e cancelar: apenas pelas funções acima (que aplicam as regras)
 -- ============================================================
@@ -890,14 +883,1096 @@ using (participante_id = auth.uid() or public.eh_organizador());
 revoke execute on function public.promover_fila(bigint) from public, anon, authenticated;
 revoke execute on function public.inscrever_sessao(bigint) from public, anon;
 revoke execute on function public.cancelar_inscricao(bigint) from public, anon;
-revoke execute on function public.minhas_inscricoes() from public, anon;
 grant execute on function public.inscrever_sessao(bigint) to authenticated;
 grant execute on function public.cancelar_inscricao(bigint) to authenticated;
-grant execute on function public.minhas_inscricoes() to authenticated;
 grant execute on function public.eh_organizador() to authenticated;
 
 revoke all on public.vw_ocupacao_sessoes from public, anon;
 grant select on public.vw_ocupacao_sessoes to authenticated;
+
+-- ============================================================
+-- 12. SPRINT 4 — PRESENÇA, EAD, MATERIAIS, CERTIFICADOS E RELATÓRIOS
+--   RN13 - Aluno presencial só participa de palestra presencial; aluno EaD só de palestra EaD
+--   RN14 - A presença presencial é registrada pelo MONITOR/VOLUNTÁRIO, digitando o RA do aluno,
+--          a partir do início da palestra e até 24 horas após o término
+--   RN15 - O monitor também registra quem compareceu SEM inscrição prévia; o sistema guarda
+--          se o aluno estava inscrito ou não (os relatórios mostram a diferença)
+--   RN16 - Aluno EaD confirma que assistiu por um formulário, aberto do término da palestra
+--          até 7 dias depois
+--   RN17 - Só o organizador emite certificados (alunos com presença confirmada, palestrantes e
+--          voluntários); o aluno vê e baixa o certificado no próprio perfil; cada certificado
+--          tem um código verificável
+-- ============================================================
+
+-- ------------------------------------------------------------
+-- 12.0 Limpeza da versão anterior da Sprint 4 (QR Code rotativo, player e códigos relâmpago)
+-- ------------------------------------------------------------
+drop function if exists public.gerar_qr_presenca(bigint, text);
+drop function if exists public.registrar_presenca_qr(bigint, text, text);
+drop function if exists public.registrar_presenca_ra(bigint, text, text);
+drop function if exists public.registrar_presenca_interno(bigint, uuid, text, text, uuid);
+drop function if exists public.token_qr(bigint, text, bigint);
+drop function if exists public.janela_qr();
+drop function if exists public.registrar_sinal_ead(bigint);
+drop function if exists public.validar_codigo_relampago(bigint, text);
+drop function if exists public.disparar_codigo_relampago(bigint);
+drop function if exists public.minha_presenca_ead(bigint);
+drop function if exists public.sessao_ead_do_aluno(bigint);
+drop function if exists public.emitir_meu_certificado(bigint);
+drop function if exists public.painel_ao_vivo();
+drop function if exists public.presencas_da_sessao(bigint);
+drop function if exists public.minhas_presencas_no_dia();
+drop function if exists public.relatorio_evento(bigint);
+drop view if exists public.vw_presencas;
+drop view if exists public.vw_presencas_calc;
+drop table if exists public.codigos_acertos;
+drop table if exists public.codigos_relampago;
+drop table if exists public.sessao_segredos;
+
+-- A tabela de presenças mudou de formato (não há mais entrada/saída nem minutos assistidos)
+do $$
+begin
+  if exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'presencas' and column_name = 'entrada_em'
+  ) then
+    drop table public.presencas cascade;
+  end if;
+end $$;
+
+-- ------------------------------------------------------------
+-- 12.1 Perfil MONITOR / VOLUNTÁRIO
+-- Quem é monitor entra no sistema e vê só a tela de registro de presença.
+-- O organizador transforma uma conta já cadastrada em monitor (função definir_tipo_usuario).
+-- ------------------------------------------------------------
+alter table public.perfis drop constraint if exists perfis_tipo_check;
+alter table public.perfis
+add constraint perfis_tipo_check check (tipo in ('participante', 'organizador', 'monitor'));
+
+create or replace function public.eh_monitor()
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select exists (
+    select 1 from public.perfis
+    where id = auth.uid() and tipo = 'monitor'
+  );
+$$;
+
+-- Organizador: transforma um participante em monitor (ou volta a ser participante)
+create or replace function public.definir_tipo_usuario(p_perfil_id uuid, p_tipo text)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_tipo_atual text;
+begin
+  if not public.eh_organizador() then
+    raise exception 'Apenas organizadores definem quem é monitor.' using errcode = '42501';
+  end if;
+  if p_tipo not in ('participante', 'monitor') then
+    raise exception 'Tipo inválido.' using errcode = 'P0001';
+  end if;
+
+  select tipo into v_tipo_atual from public.perfis where id = p_perfil_id;
+  if v_tipo_atual is null then
+    raise exception 'Usuário não encontrado.' using errcode = 'P0001';
+  end if;
+  if v_tipo_atual = 'organizador' then
+    raise exception 'O perfil de um organizador não pode ser alterado aqui.' using errcode = 'P0001';
+  end if;
+
+  update public.perfis set tipo = p_tipo where id = p_perfil_id;
+end;
+$$;
+
+-- ------------------------------------------------------------
+-- 12.2 Tabelas
+-- ------------------------------------------------------------
+
+-- Presença confirmada de um aluno em uma sessão
+--   forma = 'monitor'    -> presencial, registrada pelo monitor (RA)
+--   forma = 'formulario' -> EaD, confirmada pelo próprio aluno no formulário
+--   inscrito = o aluno tinha inscrição confirmada quando a presença foi registrada
+create table if not exists public.presencas (
+  id bigint generated by default as identity primary key,
+  sessao_id bigint not null references public.sessoes(id) on delete cascade,
+  participante_id uuid not null references public.perfis(id) on delete cascade,
+  inscrito boolean not null default false,
+  forma text not null check (forma in ('monitor', 'formulario')),
+  comentario text,
+  registrado_por uuid references public.perfis(id) on delete set null,
+  registrado_em timestamptz not null default now(),
+  unique (sessao_id, participante_id)
+);
+
+create index if not exists idx_presencas_sessao on public.presencas (sessao_id);
+
+-- Materiais da sessão: slides, fotos e links
+create table if not exists public.materiais (
+  id bigint generated by default as identity primary key,
+  sessao_id bigint not null references public.sessoes(id) on delete cascade,
+  tipo text not null check (tipo in ('slide', 'foto', 'link')),
+  titulo text not null,
+  caminho text,                       -- arquivo no Supabase Storage (bucket "materiais")
+  url text,                           -- link externo (ex.: Google Drive)
+  exige_presenca boolean not null default true,
+  enviado_por uuid references public.perfis(id) on delete set null,
+  criado_em timestamptz not null default now(),
+  check (caminho is not null or url is not null)
+);
+
+create index if not exists idx_materiais_sessao on public.materiais (sessao_id);
+
+-- Palestrantes de cada sessão (recebem certificado de palestrante)
+create table if not exists public.palestrantes (
+  id bigint generated by default as identity primary key,
+  sessao_id bigint not null references public.sessoes(id) on delete cascade,
+  nome text not null,
+  email text,
+  criado_em timestamptz not null default now()
+);
+
+-- Voluntários de cada evento (recebem certificado de voluntário)
+create table if not exists public.voluntarios (
+  id bigint generated by default as identity primary key,
+  evento_id bigint not null references public.eventos(id) on delete cascade,
+  participante_id uuid references public.perfis(id) on delete set null,
+  nome text not null,
+  ra text,
+  funcao text not null,
+  carga_horas numeric(5,1) not null check (carga_horas > 0),
+  criado_em timestamptz not null default now()
+);
+
+-- Certificados emitidos (os dados ficam gravados, para a verificação valer para sempre)
+create table if not exists public.certificados (
+  id bigint generated by default as identity primary key,
+  codigo text not null unique,
+  tipo text not null check (tipo in ('participante', 'palestrante', 'voluntario')),
+  sessao_id bigint references public.sessoes(id) on delete set null,
+  evento_id bigint references public.eventos(id) on delete set null,
+  participante_id uuid references public.perfis(id) on delete set null,
+  palestrante_id bigint references public.palestrantes(id) on delete set null,
+  voluntario_id bigint references public.voluntarios(id) on delete set null,
+  nome text not null,
+  atividade text not null,
+  evento_nome text,
+  data_atividade date,
+  carga_minutos integer not null,
+  modalidade text,
+  funcao text,
+  emitido_em timestamptz not null default now()
+);
+
+create unique index if not exists certificado_participante_unico
+on public.certificados (sessao_id, participante_id) where tipo = 'participante';
+create unique index if not exists certificado_palestrante_unico
+on public.certificados (palestrante_id) where tipo = 'palestrante';
+create unique index if not exists certificado_voluntario_unico
+on public.certificados (voluntario_id) where tipo = 'voluntario';
+
+-- ------------------------------------------------------------
+-- 12.3 Modalidade do aluno (só o organizador altera)
+-- ------------------------------------------------------------
+create or replace function public.definir_modalidade_aluno(p_perfil_id uuid, p_modalidade text)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if not public.eh_organizador() then
+    raise exception 'Apenas organizadores podem alterar a modalidade do aluno.' using errcode = '42501';
+  end if;
+  if p_modalidade not in ('presencial', 'ead') then
+    raise exception 'Modalidade inválida.' using errcode = 'P0001';
+  end if;
+  update public.perfis set modalidade = p_modalidade where id = p_perfil_id;
+end;
+$$;
+
+-- ------------------------------------------------------------
+-- 12.4 Presença presencial registrada pelo monitor (RN14, RN15)
+-- ------------------------------------------------------------
+
+-- Monitor: palestras presenciais de hoje e as que terminaram há menos de 24 horas
+create or replace function public.sessoes_para_monitor()
+returns table (
+  sessao_id bigint, titulo text, evento text, data date, horario_inicio time, horario_fim time,
+  local text, inscritos integer, presentes integer, situacao text
+)
+language plpgsql
+stable
+security definer
+set search_path = public
+as $$
+#variable_conflict use_column
+declare
+  v_agora timestamp := public.agora_local();
+begin
+  if not public.eh_monitor() then
+    raise exception 'Apenas monitores registram presença.' using errcode = '42501';
+  end if;
+  return query
+  select s.id, s.titulo, e.nome, s.data, s.horario_inicio, s.horario_fim,
+    coalesce(c.nome || ' — ', '') || coalesce(esp.nome, 'Prédio ' || esp.numero_predio || ', Sala ' || esp.sala),
+    (select count(*) from public.inscricoes i where i.sessao_id = s.id and i.status = 'confirmada')::integer,
+    (select count(*) from public.presencas p where p.sessao_id = s.id)::integer,
+    case
+      when v_agora < s.data + s.horario_inicio then 'aguardando'
+      when v_agora <= s.data + s.horario_fim then 'em_andamento'
+      else 'encerrada'
+    end
+  from public.sessoes s
+  join public.eventos e on e.id = s.evento_id
+  left join public.espacos esp on esp.id = s.espaco_id
+  left join public.campus c on c.id = esp.campus_id
+  where s.modalidade = 'presencial'
+    and (s.data = v_agora::date
+         or v_agora between s.data + s.horario_inicio and s.data + s.horario_fim + interval '24 hours')
+  order by s.data desc, s.horario_inicio desc;
+end;
+$$;
+
+-- Monitor: confirma a presença do aluno pelo RA
+create or replace function public.registrar_presenca_monitor(p_sessao_id bigint, p_ra text)
+returns json
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_agora timestamp := public.agora_local();
+  v_sessao record;
+  v_perfil record;
+  v_pres record;
+  v_inscrito boolean;
+begin
+  if not public.eh_monitor() then
+    raise exception 'Apenas monitores registram presença.' using errcode = '42501';
+  end if;
+
+  select * into v_sessao from public.sessoes where id = p_sessao_id;
+  if not found then
+    raise exception 'Sessão não encontrada.' using errcode = 'P0001';
+  end if;
+  if v_sessao.modalidade <> 'presencial' then
+    raise exception 'A presença das palestras EaD é confirmada pelo próprio aluno no formulário.' using errcode = 'P0001';
+  end if;
+  if v_agora < v_sessao.data + v_sessao.horario_inicio then
+    raise exception 'A lista de presença abre no início da palestra (%).', to_char(v_sessao.horario_inicio, 'HH24:MI')
+      using errcode = 'P0001';
+  end if;
+  if v_agora > v_sessao.data + v_sessao.horario_fim + interval '24 hours' then
+    raise exception 'O registro de presença desta palestra foi encerrado (até 24 horas após o término).'
+      using errcode = 'P0001';
+  end if;
+
+  select * into v_perfil from public.perfis where ra = btrim(p_ra) limit 1;
+  if not found then
+    raise exception 'Nenhum aluno cadastrado com o RA %.', btrim(p_ra) using errcode = 'P0001';
+  end if;
+  if v_perfil.tipo = 'organizador' then
+    raise exception 'O RA % pertence a um organizador.', btrim(p_ra) using errcode = 'P0001';
+  end if;
+  if v_perfil.modalidade <> 'presencial' then
+    raise exception '% é aluno(a) EaD e não participa de palestras presenciais.', v_perfil.nome using errcode = 'P0001';
+  end if;
+
+  select * into v_pres from public.presencas
+  where sessao_id = p_sessao_id and participante_id = v_perfil.id;
+  if found then
+    return json_build_object('status', 'ja_registrada', 'nome', v_perfil.nome, 'ra', v_perfil.ra,
+      'inscrito', v_pres.inscrito,
+      'horario', to_char(v_pres.registrado_em at time zone 'America/Sao_Paulo', 'HH24:MI'));
+  end if;
+
+  v_inscrito := exists (
+    select 1 from public.inscricoes
+    where sessao_id = p_sessao_id and participante_id = v_perfil.id and status = 'confirmada'
+  );
+
+  insert into public.presencas (sessao_id, participante_id, inscrito, forma, registrado_por)
+  values (p_sessao_id, v_perfil.id, v_inscrito, 'monitor', auth.uid());
+
+  return json_build_object('status', 'registrada', 'nome', v_perfil.nome, 'ra', v_perfil.ra,
+    'inscrito', v_inscrito, 'horario', to_char(v_agora, 'HH24:MI'));
+end;
+$$;
+
+-- Monitor: desfaz um registro feito por engano (antes de o certificado ser emitido)
+create or replace function public.remover_presenca_monitor(p_presenca_id bigint)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_pres record;
+begin
+  if not public.eh_monitor() then
+    raise exception 'Apenas monitores alteram a lista de presença.' using errcode = '42501';
+  end if;
+
+  select p.*, s.data, s.horario_fim into v_pres
+  from public.presencas p
+  join public.sessoes s on s.id = p.sessao_id
+  where p.id = p_presenca_id;
+
+  if not found or v_pres.forma <> 'monitor' then
+    raise exception 'Registro de presença não encontrado.' using errcode = 'P0001';
+  end if;
+  if public.agora_local() > v_pres.data + v_pres.horario_fim + interval '24 hours' then
+    raise exception 'O registro de presença desta palestra já foi encerrado.' using errcode = 'P0001';
+  end if;
+  if exists (select 1 from public.certificados c
+             where c.tipo = 'participante' and c.sessao_id = v_pres.sessao_id
+               and c.participante_id = v_pres.participante_id) then
+    raise exception 'O certificado deste aluno já foi emitido; a presença não pode ser removida.' using errcode = 'P0001';
+  end if;
+
+  delete from public.presencas where id = p_presenca_id;
+end;
+$$;
+
+-- Monitor e organizador: lista de presença de uma sessão
+create or replace function public.presencas_da_sessao(p_sessao_id bigint)
+returns table (
+  presenca_id bigint, participante_id uuid, nome text, ra text, email text, inscrito boolean,
+  forma text, comentario text, registrado_em timestamptz, registrado_por text, certificado_codigo text
+)
+language plpgsql
+stable
+security definer
+set search_path = public
+as $$
+#variable_conflict use_column
+begin
+  if not (public.eh_monitor() or public.eh_organizador()) then
+    raise exception 'Apenas monitores e organizadores veem a lista de presença.' using errcode = '42501';
+  end if;
+  return query
+  select p.id, p.participante_id, pf.nome, pf.ra, pf.email, p.inscrito, p.forma, p.comentario,
+         p.registrado_em, quem.nome, cert.codigo
+  from public.presencas p
+  join public.perfis pf on pf.id = p.participante_id
+  left join public.perfis quem on quem.id = p.registrado_por and p.forma = 'monitor'
+  left join public.certificados cert
+    on cert.tipo = 'participante' and cert.sessao_id = p.sessao_id and cert.participante_id = p.participante_id
+  where p.sessao_id = p_sessao_id
+  order by p.registrado_em desc;
+end;
+$$;
+
+-- ------------------------------------------------------------
+-- 12.5 Presença EaD: formulário de confirmação (RN16)
+-- O link do formulário é ?presenca-ead=<id da sessão>
+-- ------------------------------------------------------------
+create or replace function public.info_presenca_ead(p_sessao_id bigint)
+returns json
+language plpgsql
+stable
+security definer
+set search_path = public
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_agora timestamp := public.agora_local();
+  v_sessao record;
+  v_perfil record;
+  v_pres record;
+  v_fim timestamp;
+begin
+  if v_uid is null then
+    raise exception 'Faça login para confirmar sua presença.' using errcode = '28000';
+  end if;
+
+  select s.*, e.nome as evento_nome into v_sessao
+  from public.sessoes s join public.eventos e on e.id = s.evento_id
+  where s.id = p_sessao_id;
+  if not found or v_sessao.modalidade <> 'ead' then
+    raise exception 'Formulário não encontrado: esta palestra não é EaD.' using errcode = 'P0001';
+  end if;
+
+  select * into v_perfil from public.perfis where id = v_uid;
+  select * into v_pres from public.presencas where sessao_id = p_sessao_id and participante_id = v_uid;
+  v_fim := v_sessao.data + v_sessao.horario_fim;
+
+  return json_build_object(
+    'sessao_id', v_sessao.id,
+    'titulo', v_sessao.titulo,
+    'evento', v_sessao.evento_nome,
+    'data', v_sessao.data,
+    'horario_inicio', to_char(v_sessao.horario_inicio, 'HH24:MI'),
+    'horario_fim', to_char(v_sessao.horario_fim, 'HH24:MI'),
+    'link_transmissao', v_sessao.link_transmissao,
+    'situacao', case when v_agora < v_fim then 'antes'
+                     when v_agora <= v_fim + interval '7 days' then 'aberto'
+                     else 'encerrado' end,
+    'fecha_em', to_char(v_fim + interval '7 days', 'DD/MM/YYYY "às" HH24:MI'),
+    'modalidade_ok', v_perfil.modalidade = 'ead' and v_perfil.tipo = 'participante',
+    'inscrito', exists (select 1 from public.inscricoes i where i.sessao_id = p_sessao_id
+                        and i.participante_id = v_uid and i.status = 'confirmada'),
+    'ja_confirmou', v_pres.id is not null,
+    'confirmado_em', to_char(v_pres.registrado_em at time zone 'America/Sao_Paulo', 'DD/MM/YYYY "às" HH24:MI')
+  );
+end;
+$$;
+
+create or replace function public.confirmar_presenca_ead(p_sessao_id bigint, p_comentario text default null)
+returns json
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_agora timestamp := public.agora_local();
+  v_sessao record;
+  v_perfil record;
+  v_inscrito boolean;
+begin
+  if v_uid is null then
+    raise exception 'Faça login para confirmar sua presença.' using errcode = '28000';
+  end if;
+
+  select * into v_sessao from public.sessoes where id = p_sessao_id;
+  if not found or v_sessao.modalidade <> 'ead' then
+    raise exception 'Esta palestra não é EaD.' using errcode = 'P0001';
+  end if;
+
+  select * into v_perfil from public.perfis where id = v_uid;
+  if v_perfil.tipo <> 'participante' or v_perfil.modalidade <> 'ead' then
+    raise exception 'O formulário é exclusivo para alunos EaD.' using errcode = 'P0001';
+  end if;
+
+  if v_agora < v_sessao.data + v_sessao.horario_fim then
+    raise exception 'O formulário abre ao término da palestra (%).', to_char(v_sessao.horario_fim, 'HH24:MI')
+      using errcode = 'P0001';
+  end if;
+  if v_agora > v_sessao.data + v_sessao.horario_fim + interval '7 days' then
+    raise exception 'O prazo para confirmar a presença terminou (7 dias após a palestra).' using errcode = 'P0001';
+  end if;
+
+  if exists (select 1 from public.presencas where sessao_id = p_sessao_id and participante_id = v_uid) then
+    return json_build_object('status', 'ja_registrada', 'titulo', v_sessao.titulo);
+  end if;
+
+  v_inscrito := exists (
+    select 1 from public.inscricoes
+    where sessao_id = p_sessao_id and participante_id = v_uid and status = 'confirmada'
+  );
+
+  insert into public.presencas (sessao_id, participante_id, inscrito, forma, comentario, registrado_por)
+  values (p_sessao_id, v_uid, v_inscrito, 'formulario', nullif(btrim(coalesce(p_comentario, '')), ''), v_uid);
+
+  return json_build_object('status', 'registrada', 'titulo', v_sessao.titulo, 'inscrito', v_inscrito);
+end;
+$$;
+
+-- ------------------------------------------------------------
+-- 12.6 Materiais (slides liberados só para quem teve presença confirmada)
+-- ------------------------------------------------------------
+create or replace function public.presenca_validada(p_sessao_id bigint, p_participante_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select exists (
+    select 1 from public.presencas
+    where sessao_id = p_sessao_id and participante_id = p_participante_id
+  );
+$$;
+
+create or replace function public.materiais_da_sessao(p_sessao_id bigint)
+returns table (
+  id bigint, tipo text, titulo text, caminho text, url text, exige_presenca boolean,
+  liberado boolean, criado_em timestamptz
+)
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select m.id, m.tipo, m.titulo,
+         case when liberado then m.caminho end,
+         case when liberado then m.url end,
+         m.exige_presenca, liberado, m.criado_em
+  from public.materiais m
+  cross join lateral (
+    select (not m.exige_presenca
+            or public.eh_organizador()
+            or public.presenca_validada(m.sessao_id, auth.uid())) as liberado
+  ) l
+  where m.sessao_id = p_sessao_id
+  order by m.tipo, m.criado_em;
+$$;
+
+-- Usada pelas permissões do Storage: quem pode baixar cada arquivo
+create or replace function public.pode_ler_material(p_caminho text)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select public.eh_organizador() or exists (
+    select 1 from public.materiais m
+    where m.caminho = p_caminho
+      and (not m.exige_presenca or public.presenca_validada(m.sessao_id, auth.uid()))
+  );
+$$;
+
+-- ------------------------------------------------------------
+-- 12.7 Certificados (RN17) — emitidos somente pelo organizador
+-- ------------------------------------------------------------
+create or replace function public.novo_codigo_certificado()
+returns text
+language sql
+volatile
+as $$
+  select 'AI-' || upper(substr(md5(random()::text || clock_timestamp()::text), 1, 4)) || '-'
+              || upper(substr(md5(clock_timestamp()::text || random()::text), 1, 4));
+$$;
+
+-- Organizador: certificado de um aluno com presença confirmada (carga = duração da palestra)
+create or replace function public.emitir_certificado_aluno(p_sessao_id bigint, p_participante_id uuid)
+returns public.certificados
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_cert public.certificados;
+  v_sessao record;
+  v_perfil record;
+begin
+  if not public.eh_organizador() then
+    raise exception 'Apenas organizadores emitem certificados.' using errcode = '42501';
+  end if;
+
+  select * into v_cert from public.certificados
+  where tipo = 'participante' and sessao_id = p_sessao_id and participante_id = p_participante_id;
+  if found then
+    return v_cert;
+  end if;
+
+  if not public.presenca_validada(p_sessao_id, p_participante_id) then
+    raise exception 'O aluno não tem presença confirmada nesta palestra.' using errcode = 'P0001';
+  end if;
+
+  select s.*, e.nome as evento_nome,
+         (extract(epoch from (s.horario_fim - s.horario_inicio)) / 60)::integer as duracao
+  into v_sessao
+  from public.sessoes s join public.eventos e on e.id = s.evento_id
+  where s.id = p_sessao_id;
+
+  if public.agora_local() < v_sessao.data + v_sessao.horario_fim then
+    raise exception 'O certificado só pode ser emitido depois do término da palestra.' using errcode = 'P0001';
+  end if;
+
+  select * into v_perfil from public.perfis where id = p_participante_id;
+
+  insert into public.certificados (codigo, tipo, sessao_id, evento_id, participante_id, nome, atividade,
+                                   evento_nome, data_atividade, carga_minutos, modalidade)
+  values (public.novo_codigo_certificado(), 'participante', p_sessao_id, v_sessao.evento_id, p_participante_id,
+          v_perfil.nome, v_sessao.titulo, v_sessao.evento_nome, v_sessao.data, v_sessao.duracao, v_sessao.modalidade)
+  returning * into v_cert;
+
+  return v_cert;
+end;
+$$;
+
+-- Organizador: emite de uma vez os certificados de todos os presentes da sessão
+create or replace function public.emitir_certificados_sessao(p_sessao_id bigint)
+returns integer
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_aluno record;
+  v_total integer := 0;
+begin
+  if not public.eh_organizador() then
+    raise exception 'Apenas organizadores emitem certificados.' using errcode = '42501';
+  end if;
+
+  for v_aluno in
+    select p.participante_id from public.presencas p
+    where p.sessao_id = p_sessao_id
+      and not exists (select 1 from public.certificados c
+                      where c.tipo = 'participante' and c.sessao_id = p.sessao_id
+                        and c.participante_id = p.participante_id)
+  loop
+    perform public.emitir_certificado_aluno(p_sessao_id, v_aluno.participante_id);
+    v_total := v_total + 1;
+  end loop;
+
+  return v_total;
+end;
+$$;
+
+-- Organizador: certificado de palestrante (carga = duração da sessão)
+create or replace function public.emitir_certificado_palestrante(p_palestrante_id bigint)
+returns public.certificados
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_cert public.certificados;
+  v_pal record;
+begin
+  if not public.eh_organizador() then
+    raise exception 'Apenas organizadores emitem certificados de palestrante.' using errcode = '42501';
+  end if;
+
+  select * into v_cert from public.certificados where tipo = 'palestrante' and palestrante_id = p_palestrante_id;
+  if found then
+    return v_cert;
+  end if;
+
+  select pl.*, s.titulo, s.data, s.modalidade, s.evento_id, e.nome as evento_nome,
+         (extract(epoch from (s.horario_fim - s.horario_inicio)) / 60)::integer as duracao
+  into v_pal
+  from public.palestrantes pl
+  join public.sessoes s on s.id = pl.sessao_id
+  join public.eventos e on e.id = s.evento_id
+  where pl.id = p_palestrante_id;
+
+  if not found then
+    raise exception 'Palestrante não encontrado.' using errcode = 'P0001';
+  end if;
+
+  insert into public.certificados (codigo, tipo, sessao_id, evento_id, palestrante_id, nome, atividade,
+                                   evento_nome, data_atividade, carga_minutos, modalidade, funcao)
+  values (public.novo_codigo_certificado(), 'palestrante', v_pal.sessao_id, v_pal.evento_id, p_palestrante_id,
+          v_pal.nome, v_pal.titulo, v_pal.evento_nome, v_pal.data, v_pal.duracao, v_pal.modalidade, 'Palestrante')
+  returning * into v_cert;
+
+  return v_cert;
+end;
+$$;
+
+-- Organizador: certificado de voluntário (carga informada no cadastro do voluntário)
+create or replace function public.emitir_certificado_voluntario(p_voluntario_id bigint)
+returns public.certificados
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_cert public.certificados;
+  v_vol record;
+begin
+  if not public.eh_organizador() then
+    raise exception 'Apenas organizadores emitem certificados de voluntário.' using errcode = '42501';
+  end if;
+
+  select * into v_cert from public.certificados where tipo = 'voluntario' and voluntario_id = p_voluntario_id;
+  if found then
+    return v_cert;
+  end if;
+
+  select v.*, e.nome as evento_nome, e.data_inicio
+  into v_vol
+  from public.voluntarios v
+  join public.eventos e on e.id = v.evento_id
+  where v.id = p_voluntario_id;
+
+  if not found then
+    raise exception 'Voluntário não encontrado.' using errcode = 'P0001';
+  end if;
+
+  insert into public.certificados (codigo, tipo, evento_id, participante_id, voluntario_id, nome, atividade,
+                                   evento_nome, data_atividade, carga_minutos, funcao)
+  values (public.novo_codigo_certificado(), 'voluntario', v_vol.evento_id, v_vol.participante_id, p_voluntario_id,
+          v_vol.nome, 'Voluntário(a) — ' || v_vol.funcao, v_vol.evento_nome, v_vol.data_inicio,
+          (v_vol.carga_horas * 60)::integer, v_vol.funcao)
+  returning * into v_cert;
+
+  return v_cert;
+end;
+$$;
+
+-- Qualquer pessoa (inclusive sem login): confere um certificado pelo código
+create or replace function public.verificar_certificado(p_codigo text)
+returns json
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select json_build_object(
+    'codigo', c.codigo, 'tipo', c.tipo, 'nome', c.nome, 'atividade', c.atividade,
+    'evento', c.evento_nome, 'data', c.data_atividade, 'carga_minutos', c.carga_minutos,
+    'modalidade', c.modalidade, 'emitido_em', c.emitido_em
+  )
+  from public.certificados c
+  where c.codigo = upper(btrim(p_codigo));
+$$;
+
+-- ------------------------------------------------------------
+-- 12.8 Minhas inscrições (com presença e certificado)
+-- ------------------------------------------------------------
+drop function if exists public.minhas_inscricoes();
+create or replace function public.minhas_inscricoes()
+returns table (
+  inscricao_id bigint,
+  status text,
+  inscrito_em timestamptz,
+  posicao_fila bigint,
+  sessao_id bigint,
+  titulo text,
+  data date,
+  horario_inicio time,
+  horario_fim time,
+  evento text,
+  espaco text,
+  modalidade text,
+  link_transmissao text,
+  presenca_confirmada boolean,
+  certificado_codigo text
+)
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select
+    i.id,
+    i.status,
+    i.criado_em,
+    case when i.status = 'fila' then (
+      select count(*) from public.inscricoes f
+      where f.sessao_id = i.sessao_id
+        and f.status = 'fila'
+        and (f.criado_em, f.id) <= (i.criado_em, i.id)
+    ) end,
+    s.id,
+    s.titulo,
+    s.data,
+    s.horario_inicio,
+    s.horario_fim,
+    e.nome,
+    case when s.modalidade = 'ead' then 'EaD — MackPlay (YouTube)'
+         else c.nome || ' — ' || coalesce(esp.nome || ' — ', '') || 'Prédio ' || esp.numero_predio || ', Sala ' || esp.sala
+    end,
+    s.modalidade,
+    s.link_transmissao,
+    p.id is not null,
+    cert.codigo
+  from public.inscricoes i
+  join public.sessoes s on s.id = i.sessao_id
+  join public.eventos e on e.id = s.evento_id
+  left join public.espacos esp on esp.id = s.espaco_id
+  left join public.campus c on c.id = esp.campus_id
+  left join public.presencas p on p.sessao_id = s.id and p.participante_id = i.participante_id
+  left join public.certificados cert
+    on cert.tipo = 'participante' and cert.sessao_id = s.id and cert.participante_id = i.participante_id
+  where i.participante_id = auth.uid()
+  order by s.data, s.horario_inicio;
+$$;
+
+-- Palestras em que o aluno teve presença registrada SEM ter inscrição confirmada
+create or replace function public.minhas_presencas_sem_inscricao()
+returns table (
+  sessao_id bigint, titulo text, data date, horario_inicio time, horario_fim time,
+  evento text, espaco text, modalidade text, certificado_codigo text
+)
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select s.id, s.titulo, s.data, s.horario_inicio, s.horario_fim, e.nome,
+         case when s.modalidade = 'ead' then 'EaD — MackPlay (YouTube)'
+              else c.nome || ' — ' || coalesce(esp.nome || ' — ', '') || 'Prédio ' || esp.numero_predio || ', Sala ' || esp.sala
+         end,
+         s.modalidade, cert.codigo
+  from public.presencas p
+  join public.sessoes s on s.id = p.sessao_id
+  join public.eventos e on e.id = s.evento_id
+  left join public.espacos esp on esp.id = s.espaco_id
+  left join public.campus c on c.id = esp.campus_id
+  left join public.certificados cert
+    on cert.tipo = 'participante' and cert.sessao_id = p.sessao_id and cert.participante_id = p.participante_id
+  where p.participante_id = auth.uid()
+    and not exists (select 1 from public.inscricoes i
+                    where i.sessao_id = p.sessao_id and i.participante_id = p.participante_id
+                      and i.status = 'confirmada')
+  order by s.data desc, s.horario_inicio desc;
+$$;
+
+-- ------------------------------------------------------------
+-- 12.9 Relatórios do organizador: inscrições, presenças e participação
+-- ------------------------------------------------------------
+
+-- Uma linha por sessão do evento
+create or replace function public.relatorio_evento(p_evento_id bigint)
+returns table (
+  sessao_id bigint, titulo text, data date, horario_inicio time, horario_fim time, modalidade text,
+  local text, vagas integer, confirmadas integer, em_fila integer, canceladas integer,
+  presentes_inscritos integer, presentes_sem_inscricao integer, ausentes integer, encerrada boolean,
+  certificados integer
+)
+language plpgsql
+stable
+security definer
+set search_path = public
+as $$
+#variable_conflict use_column
+begin
+  if not public.eh_organizador() then
+    raise exception 'Apenas organizadores acessam os relatórios.' using errcode = '42501';
+  end if;
+  return query
+  select s.id, s.titulo, s.data, s.horario_inicio, s.horario_fim, s.modalidade,
+    case when s.modalidade = 'ead' then 'EaD — MackPlay'
+         else coalesce(c.nome || ' — ', '') || coalesce(esp.nome, 'Prédio ' || esp.numero_predio || ', Sala ' || esp.sala) end,
+    s.vagas_totais,
+    (select count(*) from public.inscricoes i where i.sessao_id = s.id and i.status = 'confirmada')::integer,
+    (select count(*) from public.inscricoes i where i.sessao_id = s.id and i.status = 'fila')::integer,
+    (select count(*) from public.inscricoes i where i.sessao_id = s.id and i.status = 'cancelada')::integer,
+    (select count(*) from public.presencas p where p.sessao_id = s.id and p.inscrito)::integer,
+    (select count(*) from public.presencas p where p.sessao_id = s.id and not p.inscrito)::integer,
+    (select count(*) from public.inscricoes i
+      where i.sessao_id = s.id and i.status = 'confirmada'
+        and not exists (select 1 from public.presencas p
+                        where p.sessao_id = s.id and p.participante_id = i.participante_id))::integer,
+    (s.data + s.horario_fim) < public.agora_local(),
+    (select count(*) from public.certificados ct where ct.sessao_id = s.id and ct.tipo = 'participante')::integer
+  from public.sessoes s
+  left join public.espacos esp on esp.id = s.espaco_id
+  left join public.campus c on c.id = esp.campus_id
+  where s.evento_id = p_evento_id
+  order by s.data, s.horario_inicio;
+end;
+$$;
+
+-- Indicadores gerais do evento
+create or replace function public.resumo_evento(p_evento_id bigint)
+returns json
+language plpgsql
+stable
+security definer
+set search_path = public
+as $$
+declare
+  v_taxa numeric;
+begin
+  if not public.eh_organizador() then
+    raise exception 'Apenas organizadores acessam os relatórios.' using errcode = '42501';
+  end if;
+
+  -- Taxa histórica de ausência nas palestras presenciais já encerradas (todos os eventos)
+  select case when sum(conf) > 0 then sum(aus)::numeric / sum(conf) end into v_taxa
+  from (
+    select
+      (select count(*) from public.inscricoes i where i.sessao_id = s.id and i.status = 'confirmada') as conf,
+      (select count(*) from public.inscricoes i
+        where i.sessao_id = s.id and i.status = 'confirmada'
+          and not exists (select 1 from public.presencas p
+                          where p.sessao_id = s.id and p.participante_id = i.participante_id)) as aus
+    from public.sessoes s
+    where s.modalidade = 'presencial' and (s.data + s.horario_fim) < public.agora_local()
+  ) h;
+
+  return (
+    select json_build_object(
+      'alunos_inscritos', (select count(distinct i.participante_id) from public.inscricoes i
+                           join public.sessoes s on s.id = i.sessao_id
+                           where s.evento_id = p_evento_id and i.status <> 'cancelada'),
+      'presencas', count(p.id),
+      'presentes_inscritos', count(p.id) filter (where p.inscrito),
+      'presentes_sem_inscricao', count(p.id) filter (where not p.inscrito),
+      'presentes_presencial', count(p.id) filter (where s.modalidade = 'presencial'),
+      'presentes_ead', count(p.id) filter (where s.modalidade = 'ead'),
+      'certificados_alunos', (select count(*) from public.certificados c
+                              where c.evento_id = p_evento_id and c.tipo = 'participante'),
+      'certificados_palestrantes', (select count(*) from public.certificados c
+                                    where c.evento_id = p_evento_id and c.tipo = 'palestrante'),
+      'certificados_voluntarios', (select count(*) from public.certificados c
+                                   where c.evento_id = p_evento_id and c.tipo = 'voluntario'),
+      'materiais', (select count(*) from public.materiais m join public.sessoes s2 on s2.id = m.sessao_id
+                    where s2.evento_id = p_evento_id),
+      'taxa_ausencia_historica', round(coalesce(v_taxa, 0) * 100)
+    )
+    from public.sessoes s
+    left join public.presencas p on p.sessao_id = s.id
+    where s.evento_id = p_evento_id
+  );
+end;
+$$;
+
+-- Uma linha por aluno e sessão: inscritos (presentes, ausentes, na fila, cancelados) e
+-- quem participou sem inscrição prévia
+create or replace function public.relatorio_participantes(p_evento_id bigint)
+returns table (
+  sessao_id bigint, sessao text, data date, horario_inicio time, horario_fim time, modalidade text,
+  participante_id uuid, nome text, ra text, email text,
+  situacao text, inscricao text, presente boolean, forma text, registrado_em timestamptz,
+  certificado_codigo text
+)
+language plpgsql
+stable
+security definer
+set search_path = public
+as $$
+#variable_conflict use_column
+declare
+  v_agora timestamp := public.agora_local();
+begin
+  if not public.eh_organizador() then
+    raise exception 'Apenas organizadores acessam os relatórios.' using errcode = '42501';
+  end if;
+  return query
+  with insc as (
+    select distinct on (i.sessao_id, i.participante_id) i.sessao_id, i.participante_id, i.status
+    from public.inscricoes i
+    join public.sessoes s on s.id = i.sessao_id
+    where s.evento_id = p_evento_id
+    order by i.sessao_id, i.participante_id,
+             case i.status when 'confirmada' then 0 when 'fila' then 1 else 2 end, i.criado_em desc
+  ),
+  pres as (
+    select p.* from public.presencas p
+    join public.sessoes s on s.id = p.sessao_id
+    where s.evento_id = p_evento_id
+  ),
+  pares as (
+    select insc.sessao_id, insc.participante_id from insc
+    union
+    select pres.sessao_id, pres.participante_id from pres
+  )
+  select s.id, s.titulo, s.data, s.horario_inicio, s.horario_fim, s.modalidade,
+    pf.id, pf.nome, pf.ra, pf.email,
+    case
+      when pr.id is not null and pr.inscrito then 'presente_inscrito'
+      when pr.id is not null then 'presente_sem_inscricao'
+      when insc.status = 'confirmada' and v_agora > s.data + s.horario_fim then 'ausente'
+      when insc.status = 'confirmada' then 'inscrito'
+      when insc.status = 'fila' then 'fila'
+      else 'cancelada'
+    end,
+    insc.status,
+    pr.id is not null,
+    pr.forma,
+    pr.registrado_em,
+    cert.codigo
+  from pares
+  join public.sessoes s on s.id = pares.sessao_id
+  join public.perfis pf on pf.id = pares.participante_id
+  left join insc on insc.sessao_id = pares.sessao_id and insc.participante_id = pares.participante_id
+  left join pres pr on pr.sessao_id = pares.sessao_id and pr.participante_id = pares.participante_id
+  left join public.certificados cert
+    on cert.tipo = 'participante' and cert.sessao_id = pares.sessao_id and cert.participante_id = pares.participante_id
+  order by s.data, s.horario_inicio, pf.nome;
+end;
+$$;
+
+-- ------------------------------------------------------------
+-- 12.10 Permissões (RLS) das novas tabelas
+-- ------------------------------------------------------------
+alter table public.presencas enable row level security;
+alter table public.materiais enable row level security;
+alter table public.palestrantes enable row level security;
+alter table public.voluntarios enable row level security;
+alter table public.certificados enable row level security;
+
+-- Presenças: o aluno vê as próprias; o organizador vê todas. Alterações só pelas funções.
+drop policy if exists "Ver presencas" on public.presencas;
+create policy "Ver presencas" on public.presencas for select to authenticated
+using (participante_id = auth.uid() or public.eh_organizador());
+
+-- Materiais: o organizador gerencia; os links são entregues por materiais_da_sessao()
+drop policy if exists "Organizador gerencia materiais" on public.materiais;
+create policy "Organizador gerencia materiais" on public.materiais for all to authenticated
+using (public.eh_organizador()) with check (public.eh_organizador());
+
+drop policy if exists "Ver palestrantes" on public.palestrantes;
+create policy "Ver palestrantes" on public.palestrantes for select to authenticated using (true);
+drop policy if exists "Organizador gerencia palestrantes" on public.palestrantes;
+create policy "Organizador gerencia palestrantes" on public.palestrantes for all to authenticated
+using (public.eh_organizador()) with check (public.eh_organizador());
+
+drop policy if exists "Organizador gerencia voluntarios" on public.voluntarios;
+create policy "Organizador gerencia voluntarios" on public.voluntarios for all to authenticated
+using (public.eh_organizador()) with check (public.eh_organizador());
+
+-- Certificados: cada um vê os seus; o organizador vê todos. Emissão só pelas funções.
+drop policy if exists "Ver certificados" on public.certificados;
+create policy "Ver certificados" on public.certificados for select to authenticated
+using (participante_id = auth.uid() or public.eh_organizador());
+
+-- Funções internas: ninguém chama pela API
+revoke execute on function public.presenca_validada(bigint, uuid) from public, anon;
+revoke execute on function public.novo_codigo_certificado() from public, anon, authenticated;
+
+-- Funções públicas para usuários logados
+do $$
+declare f text;
+begin
+  foreach f in array array[
+    'public.eh_monitor()',
+    'public.definir_tipo_usuario(uuid, text)',
+    'public.definir_modalidade_aluno(uuid, text)',
+    'public.sessoes_para_monitor()',
+    'public.registrar_presenca_monitor(bigint, text)',
+    'public.remover_presenca_monitor(bigint)',
+    'public.presencas_da_sessao(bigint)',
+    'public.info_presenca_ead(bigint)',
+    'public.confirmar_presenca_ead(bigint, text)',
+    'public.materiais_da_sessao(bigint)',
+    'public.pode_ler_material(text)',
+    'public.emitir_certificado_aluno(bigint, uuid)',
+    'public.emitir_certificados_sessao(bigint)',
+    'public.emitir_certificado_palestrante(bigint)',
+    'public.emitir_certificado_voluntario(bigint)',
+    'public.minhas_inscricoes()',
+    'public.minhas_presencas_sem_inscricao()',
+    'public.relatorio_evento(bigint)',
+    'public.resumo_evento(bigint)',
+    'public.relatorio_participantes(bigint)'
+  ] loop
+    execute format('revoke execute on function %s from public, anon', f);
+    execute format('grant execute on function %s to authenticated', f);
+  end loop;
+end $$;
+
+-- A verificação de certificado é pública (página aberta pelo QR Code do certificado)
+grant execute on function public.verificar_certificado(text) to anon, authenticated;
+
+-- ------------------------------------------------------------
+-- 12.11 Arquivos dos materiais no Supabase Storage (bucket privado "materiais")
+-- ------------------------------------------------------------
+do $$
+begin
+  if exists (select 1 from information_schema.schemata where schema_name = 'storage') then
+    insert into storage.buckets (id, name, public)
+    values ('materiais', 'materiais', false)
+    on conflict (id) do nothing;
+
+    execute 'drop policy if exists "Materiais: leitura" on storage.objects';
+    execute 'create policy "Materiais: leitura" on storage.objects for select to authenticated
+             using (bucket_id = ''materiais'' and public.pode_ler_material(name))';
+    execute 'drop policy if exists "Materiais: envio pelo organizador" on storage.objects';
+    execute 'create policy "Materiais: envio pelo organizador" on storage.objects for insert to authenticated
+             with check (bucket_id = ''materiais'' and public.eh_organizador())';
+    execute 'drop policy if exists "Materiais: exclusão pelo organizador" on storage.objects';
+    execute 'create policy "Materiais: exclusão pelo organizador" on storage.objects for delete to authenticated
+             using (bucket_id = ''materiais'' and public.eh_organizador())';
+  end if;
+end $$;
 
 -- ============================================================
 -- 11. CONTAS DOS PROFESSORES ORGANIZADORES (já confirmadas, senha: teste123)

@@ -99,7 +99,8 @@
   <!-- ===================================================== -->
   <div id="app" class="app-shell" hidden>
     <!-- Barra de navegação lateral: abre as telas do sistema.
-         data-perfil="organizador" = visível só para organizadores -->
+         data-perfil="organizador" = só organizadores; "monitor" = só monitores;
+         "geral" = alunos e organizadores (o monitor vê apenas o registro de presença) -->
     <aside class="sidebar" id="sidebar">
       <button type="button" class="sidebar-toggle" id="sidebar-toggle" title="Recolher/expandir menu" aria-label="Recolher ou expandir o menu" aria-controls="sidebar">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
@@ -107,16 +108,16 @@
       </button>
 
       <nav class="sidebar-nav" aria-label="Navegação principal">
-        <p class="nav-grupo">Eventos</p>
-        <button type="button" class="nav-item" data-tab="catalogo" title="Catálogo">
+        <p class="nav-grupo" data-perfil="geral">Eventos</p>
+        <button type="button" class="nav-item" data-tab="catalogo" data-perfil="geral" title="Catálogo">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
           <span class="nav-label">Catálogo</span>
         </button>
-        <button type="button" class="nav-item" data-tab="minhas-inscricoes" title="Minhas inscrições">
+        <button type="button" class="nav-item" data-tab="minhas-inscricoes" data-perfil="geral" title="Minhas inscrições">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9a3 3 0 0 0 0 6v3a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-3a3 3 0 0 0 0-6V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2z"/><path d="m9 12 2 2 4-4"/></svg>
           <span class="nav-label">Minhas inscrições</span>
         </button>
-        <button type="button" class="nav-item" data-tab="meus-certificados" title="Meus certificados">
+        <button type="button" class="nav-item" data-tab="meus-certificados" data-perfil="geral" title="Meus certificados">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="6"/><path d="M15.5 13 17 22l-5-3-5 3 1.5-9"/></svg>
           <span class="nav-label">Meus certificados</span>
         </button>
@@ -143,17 +144,12 @@
           <span class="nav-label">Inscrições</span>
         </button>
 
-        <p class="nav-grupo" data-perfil="organizador">Dia do evento</p>
-        <button type="button" class="nav-item" data-tab="presenca" data-perfil="organizador" title="Presença">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M20 20h-6v-3"/></svg>
-          <span class="nav-label">Presença</span>
-        </button>
+        <p class="nav-grupo" data-perfil="organizador">Resultados</p>
         <button type="button" class="nav-item" data-tab="materiais" data-perfil="organizador" title="Materiais">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.5-3.5L9 20"/></svg>
           <span class="nav-label">Materiais</span>
         </button>
 
-        <p class="nav-grupo" data-perfil="organizador">Resultados</p>
         <button type="button" class="nav-item" data-tab="pessoas" data-perfil="organizador" title="Certificados">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
           <span class="nav-label">Certificados</span>
@@ -161,6 +157,12 @@
         <button type="button" class="nav-item" data-tab="relatorios" data-perfil="organizador" title="Relatórios">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>
           <span class="nav-label">Relatórios</span>
+        </button>
+
+        <p class="nav-grupo" data-perfil="monitor">Monitor</p>
+        <button type="button" class="nav-item" data-tab="presenca" data-perfil="monitor" title="Registrar presença">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="m16 11 2 2 4-4"/></svg>
+          <span class="nav-label">Registrar presença</span>
         </button>
       </nav>
     </aside>
@@ -608,41 +610,11 @@
         </section>
 
         <!-- ===================================================== -->
-        <!-- Sprint 4 — Assistir palestra EaD (aberta pelo catálogo / minhas inscrições) -->
+        <!-- Sprint 4 — Formulário de presença EaD (link enviado aos alunos) -->
         <!-- ===================================================== -->
-        <section id="assistir" class="tab-content">
-          <div class="card shadow-card">
-            <div class="section-header">
-              <div>
-                <h2 id="assistir-titulo">TRANSMISSÃO EAD</h2>
-                <p class="texto-secundario" id="assistir-info"></p>
-              </div>
-              <button class="btn-small-outline" id="assistir-voltar">Voltar</button>
-            </div>
-            <div class="assistir-grid">
-              <div class="player-caixa">
-                <div id="player-youtube"></div>
-                <div id="player-aviso" class="player-aviso" hidden></div>
-              </div>
-              <aside class="painel-presenca-ead">
-                <h3>SUA PRESENÇA</h3>
-                <div class="medidor">
-                  <div class="medidor-topo"><span>Tempo assistido</span><strong id="ead-minutos">0 min</strong></div>
-                  <div class="medidor-barra"><div id="ead-barra-minutos"></div><span class="medidor-meta" title="75% da palestra"></span></div>
-                  <small class="texto-secundario" id="ead-meta-minutos">Meta: 75% da palestra</small>
-                </div>
-                <div class="medidor">
-                  <div class="medidor-topo"><span>Códigos relâmpago</span><strong id="ead-acertos">0 de 0</strong></div>
-                  <small class="texto-secundario">Durante a live aparecem códigos de 4 dígitos. Digite cada um em até 3 minutos.</small>
-                  <form id="form-codigo-relampago" class="codigo-form">
-                    <input id="codigo-relampago" class="custom-input codigo-input" inputmode="numeric" maxlength="4" placeholder="0000" autocomplete="off" aria-label="Código relâmpago">
-                    <button class="btn-red" type="submit">Enviar</button>
-                  </form>
-                </div>
-                <div id="ead-status" class="ead-status pendente">Presença ainda não validada</div>
-                <p class="nota-pequena">O tempo só conta enquanto o vídeo está tocando e esta aba está aberta na tela.</p>
-              </aside>
-            </div>
+        <section id="presenca-ead" class="tab-content">
+          <div class="card shadow-card formulario-ead">
+            <div id="formulario-ead-conteudo"><div class="vazio">Carregando o formulário…</div></div>
           </div>
         </section>
 
@@ -652,10 +624,10 @@
         <section id="meus-certificados" class="tab-content">
           <div class="card shadow-card">
             <div class="section-header">
-              <h2>CERTIFICADOS DISPONÍVEIS</h2>
+              <h2>MINHAS PARTICIPAÇÕES</h2>
               <button class="btn-small-outline" id="atualizar-certificados">Atualizar</button>
             </div>
-            <p class="texto-secundario">Você recebe certificado nas palestras em que participou de pelo menos 75% do tempo.</p>
+            <p class="texto-secundario">Depois que sua presença é confirmada (pelo monitor, nas palestras presenciais, ou pelo formulário, nas palestras EaD), o organizador emite o certificado e ele aparece aqui para visualizar e baixar.</p>
             <div id="lista-certificados-disponiveis" class="table-responsive"></div>
           </div>
           <div class="card shadow-card">
@@ -665,54 +637,36 @@
         </section>
 
         <!-- ===================================================== -->
-        <!-- Sprint 4 — Presença (organizador)                     -->
+        <!-- Sprint 4 — Registro de presença (monitor/voluntário)  -->
         <!-- ===================================================== -->
         <section id="presenca" class="tab-content">
-          <div class="card shadow-card">
+          <div class="card shadow-card monitor-card">
             <div class="section-header">
-              <h2>REGISTRO DE PRESENÇA</h2>
-              <select id="presenca-sessao" class="filter-select" aria-label="Sessão"></select>
-            </div>
-            <div id="presenca-vazio" class="vazio">Escolha uma sessão para registrar a presença.</div>
-
-            <div id="presenca-presencial" hidden>
-              <div class="acoes-presenca">
-                <button class="btn-red" id="abrir-telao-entrada">▣ Telão: QR de ENTRADA</button>
-                <button class="btn-escuro" id="abrir-telao-saida">▣ Telão: QR de SAÍDA</button>
+              <div>
+                <h2>REGISTRO DE PRESENÇA</h2>
+                <p class="texto-secundario">Escolha a palestra, digite o RA do aluno e confirme. Vale também para quem não se inscreveu.</p>
               </div>
-              <form id="form-presenca-ra" class="form-inline">
-                <label class="form-group">
-                  <span class="label-text">ALUNO SEM CELULAR? REGISTRE PELO RA</span>
-                  <input id="presenca-ra" class="custom-input" inputmode="numeric" placeholder="RA do aluno" required>
-                </label>
-                <button class="btn-outline" type="submit" data-tipo="entrada">Registrar entrada</button>
-                <button class="btn-outline" type="submit" data-tipo="saida">Registrar saída</button>
-              </form>
+              <button class="btn-small-outline" id="monitor-atualizar">Atualizar</button>
             </div>
-
-            <div id="presenca-ead" hidden>
-              <div class="relampago-caixa">
-                <div>
-                  <h3>CÓDIGO RELÂMPAGO</h3>
-                  <p class="texto-secundario">Dispare 2 ou 3 vezes durante a live e mostre o código na transmissão. Cada código vale 3 minutos.</p>
-                  <button class="btn-red" id="disparar-codigo">⚡ Disparar código</button>
-                </div>
-                <div class="codigo-ativo" id="codigo-ativo" hidden>
-                  <span class="codigo-numero" id="codigo-ativo-numero">----</span>
-                  <span class="texto-secundario" id="codigo-ativo-tempo"></span>
-                </div>
-              </div>
-            </div>
-
-            <div id="presenca-contadores" class="resumo-grid" hidden></div>
+            <label class="form-group">
+              <span class="label-text">PALESTRA</span>
+              <select id="monitor-sessao" class="custom-input" aria-label="Palestra"></select>
+            </label>
+            <p id="monitor-sessao-info" class="texto-secundario"></p>
+            <form id="form-monitor-ra" class="monitor-form">
+              <input id="monitor-ra" class="custom-input monitor-ra" inputmode="numeric" autocomplete="off"
+                     placeholder="RA do aluno" required aria-label="RA do aluno">
+              <button class="btn-red" type="submit" id="monitor-confirmar">CONFIRMAR PRESENÇA</button>
+            </form>
+            <div id="monitor-resultado" class="monitor-resultado" role="status" hidden></div>
           </div>
 
-          <div class="card shadow-card" id="presenca-lista-card" hidden>
+          <div class="card shadow-card">
             <div class="section-header">
-              <h2>LISTA DE PRESENÇA</h2>
-              <span class="texto-secundario" id="presenca-atualizado">Atualiza sozinha a cada 5 segundos</span>
+              <h2>PRESENÇAS REGISTRADAS</h2>
+              <span class="texto-secundario" id="monitor-contagem"></span>
             </div>
-            <div id="presenca-lista" class="table-responsive"></div>
+            <div id="monitor-lista" class="table-responsive"></div>
           </div>
         </section>
 
@@ -750,7 +704,7 @@
                 </label>
                 <label class="checkbox-group full-width">
                   <input id="material-exige-presenca" type="checkbox" checked>
-                  <span>Liberar só para quem teve presença validada (recomendado para slides)</span>
+                  <span>Liberar só para quem teve presença confirmada (recomendado para slides)</span>
                 </label>
               </div>
               <div class="form-actions">
@@ -768,6 +722,21 @@
         <!-- Sprint 4 — Certificados: palestrantes, voluntários e alunos -->
         <!-- ===================================================== -->
         <section id="pessoas" class="tab-content">
+          <div class="card shadow-card">
+            <div class="section-header">
+              <div>
+                <h2>ALUNOS — CERTIFICADOS DE PARTICIPAÇÃO</h2>
+                <p class="texto-secundario">Alunos com presença confirmada (monitor ou formulário EaD). Depois de emitido, o certificado aparece no perfil do aluno.</p>
+              </div>
+              <div class="section-actions">
+                <select id="cert-alunos-evento" class="filter-select" aria-label="Evento"></select>
+                <select id="cert-alunos-sessao" class="filter-select" aria-label="Sessão"></select>
+              </div>
+            </div>
+            <div id="cert-alunos-acoes" class="cert-alunos-acoes"></div>
+            <div id="lista-cert-alunos" class="table-responsive"></div>
+          </div>
+
           <div class="card shadow-card">
             <h2>PALESTRANTES</h2>
             <form id="form-palestrante" class="form-grid">
@@ -818,6 +787,23 @@
 
           <div class="card shadow-card">
             <div class="section-header">
+              <div>
+                <h2>MONITORES / VOLUNTÁRIOS</h2>
+                <p class="texto-secundario">O monitor entra no sistema com a própria conta e vê apenas a tela de registro de presença. A pessoa cria a conta em “Criar conta” e você libera o acesso aqui pelo RA.</p>
+              </div>
+            </div>
+            <form id="form-monitor" class="form-inline">
+              <label class="form-group">
+                <span class="label-text">RA DA PESSOA</span>
+                <input id="monitor-novo-ra" class="custom-input" inputmode="numeric" placeholder="RA" required>
+              </label>
+              <button class="btn-red" type="submit">DAR ACESSO DE MONITOR</button>
+            </form>
+            <div id="lista-monitores" class="table-responsive espaco-topo"></div>
+          </div>
+
+          <div class="card shadow-card">
+            <div class="section-header">
               <h2>ALUNOS — MODALIDADE</h2>
               <input id="busca-aluno" type="search" class="filter-select" placeholder="Buscar nome ou RA">
             </div>
@@ -827,17 +813,9 @@
         </section>
 
         <!-- ===================================================== -->
-        <!-- Sprint 4 — Relatórios e painel ao vivo                -->
+        <!-- Sprint 4 — Relatórios de inscrições, presenças e participação -->
         <!-- ===================================================== -->
         <section id="relatorios" class="tab-content">
-          <div class="card shadow-card painel-ao-vivo">
-            <div class="section-header">
-              <h2><span class="ponto-ao-vivo"></span> PAINEL AO VIVO — HOJE</h2>
-              <span class="texto-secundario" id="painel-atualizado"></span>
-            </div>
-            <div id="painel-ao-vivo" class="painel-grid"></div>
-          </div>
-
           <div class="card shadow-card">
             <div class="section-header">
               <h2>RELATÓRIO DO EVENTO</h2>
@@ -851,6 +829,30 @@
             <div id="relatorio-sugestao"></div>
             <div id="relatorio-tabela" class="table-responsive"></div>
           </div>
+
+          <div class="card shadow-card">
+            <div class="section-header">
+              <div>
+                <h2>PARTICIPANTES</h2>
+                <p class="texto-secundario">Quem se inscreveu e quem participou sem inscrição prévia, sessão por sessão.</p>
+              </div>
+              <div class="section-actions">
+                <select id="participantes-sessao" class="filter-select" aria-label="Sessão"></select>
+                <select id="participantes-situacao" class="filter-select" aria-label="Situação">
+                  <option value="">Todas as situações</option>
+                  <option value="presente_inscrito">Presentes — inscritos</option>
+                  <option value="presente_sem_inscricao">Presentes — sem inscrição</option>
+                  <option value="ausente">Inscritos ausentes</option>
+                  <option value="inscrito">Inscritos (palestra não realizada)</option>
+                  <option value="fila">Na fila de espera</option>
+                  <option value="cancelada">Cancelaram</option>
+                </select>
+                <button class="btn-small-outline" id="participantes-csv">Exportar CSV</button>
+              </div>
+            </div>
+            <div id="participantes-resumo" class="legenda-participantes"></div>
+            <div id="participantes-tabela" class="table-responsive"></div>
+          </div>
         </section>
       </main>
 
@@ -862,21 +864,7 @@
   </div>
 
 
-  <!-- ===================================================== -->
-  <!-- Sprint 4 — Telão com o QR Code rotativo de presença   -->
-  <!-- ===================================================== -->
-  <div id="telao" class="telao" hidden>
-    <button type="button" class="telao-fechar" id="telao-fechar" aria-label="Fechar telão">✕</button>
-    <p class="telao-tipo" id="telao-tipo">ENTRADA</p>
-    <h2 class="telao-titulo" id="telao-titulo"></h2>
-    <div class="telao-qr" id="telao-qr"></div>
-    <p class="telao-instrucao">Aponte a câmera do celular para o QR Code (você precisa estar logado no Auditório Inteligente)</p>
-    <p class="telao-codigo">ou digite o código <strong id="telao-token">------</strong> em “Minhas inscrições”</p>
-    <div class="telao-tempo"><div id="telao-barra"></div></div>
-    <p class="telao-contador"><strong id="telao-presentes">0</strong> presença(s) registrada(s)</p>
-  </div>
-
-  <!-- Janela de aviso genérica (resultado do check-in, materiais etc.) -->
+  <!-- Janela de aviso genérica (materiais, confirmações etc.) -->
   <div id="modal" class="modal-fundo" hidden>
     <div class="modal-caixa" role="dialog" aria-modal="true">
       <button type="button" class="modal-fechar" id="modal-fechar" aria-label="Fechar">✕</button>
