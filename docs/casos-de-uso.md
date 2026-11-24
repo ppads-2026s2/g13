@@ -348,7 +348,7 @@ Interações entre os atores (Organizador, Diretora, Participante e Operador de 
 
 ## UC10 — Registrar Check-in
 
-**Situação:** planejado.
+**Situação:** implementado (Sprint 4): o monitor/voluntário registra a presença pelo RA; alunos EaD confirmam pelo formulário. Leitura NFC da carteirinha planejada.
 **Ator principal:** Operador de Entrada
 **Propósito:** registrar a presença do participante na entrada da sessão, de forma rápida.
 **Pré-condições:** o Operador está autenticado; a sessão está em andamento ou prestes a começar; o Participante vinculou sua carteirinha (UC18) — caso contrário, usa-se o RA.
@@ -392,7 +392,7 @@ Interações entre os atores (Organizador, Diretora, Participante e Operador de 
 
 ## UC11 — Monitorar Presença
 
-**Situação:** planejado.
+**Situação:** implementado (Sprint 4).
 **Ator principal:** Organizador
 **Propósito:** acompanhar em tempo real a ocupação da sessão.
 **Pré-condição:** o Organizador está autenticado; a sessão está em andamento.
@@ -418,7 +418,7 @@ Interações entre os atores (Organizador, Diretora, Participante e Operador de 
 
 ## UC12 — Obter Certificado
 
-**Situação:** planejado.
+**Situação:** implementado (Sprint 4).
 **Ator principal:** Participante
 **Propósito:** obter o comprovante de participação em uma sessão.
 **Pré-condições:** o Participante está autenticado; a sessão já foi realizada.
@@ -445,7 +445,7 @@ Interações entre os atores (Organizador, Diretora, Participante e Operador de 
 
 ## UC13 — Validar Certificado
 
-**Situação:** planejado.
+**Situação:** implementado (Sprint 4).
 **Ator principal:** Organizador
 **Propósito:** confirmar se um certificado foi realmente emitido pela FCI.
 **Pré-condição:** o Organizador está autenticado.
@@ -466,7 +466,7 @@ Interações entre os atores (Organizador, Diretora, Participante e Operador de 
 
 ## UC14 — Registrar Voluntários
 
-**Situação:** planejado.
+**Situação:** implementado (Sprint 4).
 **Ator principal:** Organizador
 **Propósito:** registrar os alunos que trabalharam como voluntários em um evento, para que recebam horas de atividades complementares.
 **Pré-condição:** o Organizador está autenticado; o evento existe.
@@ -492,7 +492,7 @@ Interações entre os atores (Organizador, Diretora, Participante e Operador de 
 
 ## UC15 — Gerar Lista de AC/APO
 
-**Situação:** planejado.
+**Situação:** parcial (Sprint 4): presentes e certificados exportáveis em CSV no relatório.
 **Ator principal:** Organizador
 **Propósito:** obter a lista de presenças e voluntários para lançar as horas de Atividades Complementares (AC) ou APO.
 **Pré-condição:** o Organizador está autenticado; o evento tem sessões realizadas.
@@ -518,7 +518,7 @@ Interações entre os atores (Organizador, Diretora, Participante e Operador de 
 
 ## UC16 — Registrar Evidências
 
-**Situação:** planejado.
+**Situação:** implementado (Sprint 4): fotos publicadas em Materiais.
 **Ator principal:** Organizador
 **Propósito:** guardar fotos que comprovem a realização de uma sessão, para o relatório de gestão.
 **Pré-condições:** o Organizador está autenticado; a sessão já foi realizada.
@@ -548,7 +548,7 @@ Interações entre os atores (Organizador, Diretora, Participante e Operador de 
 
 ## UC17 — Gerar Relatório de Gestão
 
-**Situação:** planejado.
+**Situação:** implementado (Sprint 4).
 **Ator principal:** Diretora
 **Propósito:** acompanhar o alcance dos eventos e apoiar o relatório de gestão anual da FCI.
 **Pré-condição:** a Diretora está autenticada; existem eventos realizados.

@@ -209,6 +209,11 @@ Plataformas existentes que serviram de inspiração para a solução:
 | **RN10** | Cada certificado deve possuir um identificador único que permita sua conferência posterior. |
 | **RN11** | Voluntários registrados em um evento também devem constar na geração de horas de atividades complementares. |
 | **RN12** | Um participante não pode ter inscrições ativas (confirmadas ou em fila de espera) em atividades diferentes no mesmo dia com horários sobrepostos. |
+| **RN13** | Aluno presencial só participa de atividades presenciais e aluno EaD só de atividades EaD (transmitidas pelo MackPlay). A modalidade é escolhida no cadastro e só o organizador pode alterá-la. |
+| **RN14** | A presença nas atividades presenciais é registrada pelo monitor/voluntário, digitando o RA do aluno, do início da atividade até 24 horas após o término. O organizador não registra presença. |
+| **RN15** | Participantes que compareceram sem inscrição prévia também têm a presença registrada pelo monitor; o sistema os identifica como "sem inscrição" nos relatórios. |
+| **RN16** | Alunos EaD confirmam que assistiram à palestra (TV Mackenzie / MackPlay) em um formulário aberto do término da atividade até 7 dias depois. |
+| **RN17** | Somente o organizador emite certificados (alunos com presença confirmada, palestrantes e voluntários); depois de emitido, o certificado fica disponível no perfil do participante, com código único verificável publicamente. |
 
 ### 2.3 Fora do escopo
 
