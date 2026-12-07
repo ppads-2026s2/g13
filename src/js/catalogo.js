@@ -1,15 +1,18 @@
 // ============================================================
 // CATÁLOGO DE SESSÕES (participante e organizador)
-// Mostra as sessões futuras com filtros, vagas disponíveis e a situação
-// da inscrição do usuário em cada uma.
+// - Cards no estilo "Meus cursos": capa (imagem enviada pelo organizador ou
+//   desenho automático), modalidade, título e ocupação
+// - Ao clicar no card abre a janela com todos os detalhes cadastrados pelo
+//   organizador (evento, descrição, data, horário, local, vagas) e os botões
+//   de inscrição, fila, cancelamento ou transmissão MackPlay
 // ============================================================
 import { supabase } from "./config.js";
-import { estado, aoAvisar, avisar, ehOrganizador } from "./estado.js";
+import { estado, aoAvisar, ehOrganizador } from "./estado.js";
 import { inscreverEmSessao, cancelarInscricao } from "./inscricoes-api.js";
+import { abrirModal, fecharModal, conteudoModal } from "./modal.js";
 import {
   mostrarMensagem, traduzirErro, escaparHtml, formatarDataComDia, formatarHorario,
-  dataHojeLocal, descreverEspaco, normalizarTexto, sessaoJaComecou,
-  descreverLocalSessao, badgeModalidade, rotuloModalidade
+  dataHojeLocal, normalizarTexto, sessaoJaComecou, descreverLocalSessao, rotuloModalidade
 } from "./utils.js";
 
 const listaCatalogo = document.getElementById("lista-catalogo");
@@ -22,6 +25,7 @@ const contadorCatalogo = document.getElementById("contador-catalogo");
 const avisoModalidade = document.getElementById("aviso-modalidade-catalogo");
 
 let sessoesCatalogo = [];
+let sessaoAberta = null;
 
 function preencherFiltroEventos() {
   const valorAtual = filtroEvento.value;
@@ -51,9 +55,10 @@ export async function carregarCatalogo() {
       .from("sessoes")
       .select(`
         id, titulo, descricao, data, horario_inicio, horario_fim, vagas_totais, permite_fila, evento_id,
-        modalidade, link_transmissao,
+        modalidade, link_transmissao, capa_url,
         eventos ( nome ),
-        espacos ( nome, numero_predio, sala, campus ( nome, endereco ) )
+        espacos ( nome, numero_predio, sala, campus ( nome, endereco ) ),
+        palestrante_sessoes ( palestrantes ( nome, descricao ) )
       `)
       .gte("data", hoje)
       .order("data", { ascending: true })
@@ -95,8 +100,8 @@ export async function carregarCatalogo() {
   if (avisoModalidade) {
     avisoModalidade.hidden = ehOrganizador();
     avisoModalidade.innerHTML = minhaModalidade === "ead"
-      ? `Você é aluno <strong>EaD</strong>: aqui aparecem as palestras transmitidas pelo <strong>MackPlay</strong>. A presença é registrada assistindo pela página da palestra.`
-      : `Você é aluno <strong>presencial</strong>: aqui aparecem as palestras nas salas do campus. A presença é registrada pelo QR Code do telão.`;
+      ? `Você é aluno <strong>EaD</strong>: aqui aparecem as palestras transmitidas pela <strong>TV Mackenzie / MackPlay</strong>. Depois da palestra, você confirma sua presença em um formulário.`
+      : `Você é aluno <strong>presencial</strong>: aqui aparecem as palestras nas salas do campus. No dia, o monitor registra sua presença pelo seu RA.`;
   }
 
   sessoesCatalogo = visiveis.map((s) => {
@@ -114,6 +119,12 @@ export async function carregarCatalogo() {
   });
 
   renderizarCatalogo();
+
+  // Se a janela de detalhes está aberta, atualiza com os dados novos
+  if (sessaoAberta) {
+    const atualizada = sessoesCatalogo.find((s) => s.id === sessaoAberta);
+    if (atualizada) abrirDetalhes(atualizada.id);
+  }
 }
 
 function filtrarSessoes() {
@@ -133,10 +144,23 @@ function filtrarSessoes() {
         [s.titulo, s.descricao, s.eventos?.nome, descreverLocalSessao(s), s.espacos?.campus?.endereco,
          rotuloModalidade(s.modalidade)].join(" ")
       );
-      if (!texto.includes(busca)) return false;
+      if (!texto.includes(busca) && !normalizarTexto(nomesPalestrantes(s)).includes(busca)) return false;
     }
     return true;
   });
+}
+
+function palestrantesDe(s) {
+  return (s.palestrante_sessoes || []).map((ps) => ps.palestrantes).filter(Boolean);
+}
+
+function nomesPalestrantes(s) {
+  return palestrantesDe(s).map((p) => p.nome).join(", ");
+}
+
+function iniciais(nome) {
+  const partes = nome.split(/\s+/).filter((p) => !/^(prof|profª|profa|dr|dra)\.?$/i.test(p));
+  return ((partes[0]?.[0] || "") + (partes.length > 1 ? partes[partes.length - 1][0] : "")).toUpperCase();
 }
 
 // Transmissão EaD acontecendo agora (10 min antes do início até 30 min após o fim)
@@ -147,11 +171,93 @@ function sessaoAoVivo(s) {
   return agora >= new Date(inicio.getTime() - 10 * 60000) && agora <= new Date(fim.getTime() + 30 * 60000);
 }
 
+// ------------------------------------------------------------
+// Capa do card: desenho gerado a partir do evento e da sessão
+// (cada evento tem uma cor; cada sessão, um padrão)
+// ------------------------------------------------------------
+const PALETAS = [
+  ["#c8161d", "#e31d23", "#f0555a", "#f9a3a6"], // vermelho Mackenzie
+  ["#0b4f9c", "#1673d1", "#4c9be8", "#a9cdf4"], // azul
+  ["#3f4a5a", "#5f6b7c", "#97a1ae", "#d5dae1"], // cinza
+  ["#0d6b63", "#14917f", "#4cb8a7", "#a9e0d6"], // verde-água
+  ["#7a4a06", "#b36b0b", "#e09a37", "#f4d29c"]  // âmbar
+];
+const PALETA_EAD = ["#3f27a8", "#5b3fd1", "#8a74e6", "#cfc4f6"];
+
+function numeroDe(texto) {
+  let h = 0;
+  for (const c of String(texto)) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return h;
+}
+
+function desenharCapa(s) {
+  const cores = s.modalidade === "ead" ? PALETA_EAD : PALETAS[numeroDe(`e${s.evento_id}`) % PALETAS.length];
+  const [c0, c1, c2, c3] = cores;
+  const semente = numeroDe(`s${s.id}`);
+  let desenho = "";
+
+  switch (semente % 4) {
+    case 0: { // ondas
+      desenho = `<rect width="400" height="160" fill="${c1}"/>` +
+        [0, 1, 2, 3, 4].map((i) =>
+          `<path d="M-20 ${40 + i * 30} C 80 ${i * 30 - 10}, 180 ${110 + i * 25}, 420 ${20 + i * 32}" stroke="${i % 2 ? c2 : c0}" stroke-width="26" fill="none" opacity=".55"/>`
+        ).join("");
+      break;
+    }
+    case 1: { // quadrados concêntricos
+      desenho = `<rect width="400" height="160" fill="${c3}"/>`;
+      for (let x = 0; x < 400; x += 80) {
+        for (let y = 0; y < 160; y += 80) {
+          if (numeroDe(`${semente}-${x}-${y}`) % 3 === 0) continue;
+          desenho += `<rect x="${x + 8}" y="${y + 8}" width="64" height="64" fill="none" stroke="${c2}" stroke-width="5"/>` +
+                     `<rect x="${x + 24}" y="${y + 24}" width="32" height="32" fill="none" stroke="${c1}" stroke-width="5"/>`;
+        }
+      }
+      break;
+    }
+    case 2: { // xadrez (listras cruzadas)
+      desenho = `<rect width="400" height="160" fill="${c3}"/>`;
+      for (let x = 10; x < 400; x += 46) desenho += `<rect x="${x}" y="0" width="${(semente % 3) * 6 + 10}" height="160" fill="${c2}" opacity=".45"/>`;
+      for (let y = 8; y < 160; y += 38) desenho += `<rect x="0" y="${y}" width="400" height="${(semente % 2) * 8 + 10}" fill="${c1}" opacity=".35"/>`;
+      break;
+    }
+    default: { // mosaico
+      for (let x = 0; x < 400; x += 40) {
+        for (let y = 0; y < 160; y += 40) {
+          desenho += `<rect x="${x}" y="${y}" width="40" height="40" fill="${cores[numeroDe(`${semente}${x}${y}`) % 3]}"/>`;
+        }
+      }
+      desenho += `<rect width="400" height="160" fill="${c0}" opacity=".12"/>`;
+    }
+  }
+
+  return `<svg class="capa-desenho" viewBox="0 0 400 160" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${desenho}</svg>`;
+}
+
+function htmlCapa(s, { grande = false } = {}) {
+  let selo = "";
+  if (s.minha?.status === "confirmada") selo = `<span class="capa-situacao inscrito">✔ Inscrito</span>`;
+  else if (s.minha?.status === "fila") selo = `<span class="capa-situacao fila">Fila — ${s.minha.posicao_fila}º</span>`;
+  else if (s.aoVivo) selo = `<span class="capa-situacao ao-vivo">● Ao vivo</span>`;
+
+  return `
+    <div class="sessao-capa ${grande ? "grande" : ""}">
+      ${s.capa_url
+        ? `<img class="capa-desenho capa-imagem" src="${escaparHtml(s.capa_url)}" alt="" loading="lazy">`
+        : desenharCapa(s)}
+      <span class="capa-modalidade ${s.modalidade === "ead" ? "ead" : ""}">${s.modalidade === "ead" ? "EaD" : "Presencial"}</span>
+      ${selo}
+    </div>`;
+}
+
+// ------------------------------------------------------------
+// Situação de vagas e ações (usadas na janela de detalhes)
+// ------------------------------------------------------------
 function htmlSituacaoVagas(s) {
   if (s.modalidade === "ead") {
     return s.aoVivo
       ? `<span class="vagas-chip ao-vivo">● Ao vivo no MackPlay</span>`
-      : `<span class="vagas-chip livre">Transmissão MackPlay</span>`;
+      : `<span class="vagas-chip livre">Transmissão MackPlay — vagas ilimitadas</span>`;
   }
   if (s.encerrada) return `<span class="vagas-chip encerrada">Inscrições encerradas</span>`;
   if (s.disponiveis > 0) {
@@ -166,17 +272,10 @@ function htmlSituacaoVagas(s) {
 function htmlAcoes(s) {
   const titulo = escaparHtml(s.titulo);
 
-  if (s.minha?.status === "confirmada" && s.modalidade === "ead") {
-    return `
-      <span class="status-badge status-confirmada">Você está inscrito</span>
-      ${s.aoVivo && s.link_transmissao ? `<a class="btn-red btn-pequeno" href="${escaparHtml(s.link_transmissao)}" target="_blank" rel="noopener">▶ Assistir no MackPlay</a>` : ""}
-      ${s.encerrada ? "" : `<button class="btn-outline btn-pequeno" data-cancelar="${s.minha.inscricao_id}" data-titulo="${titulo}">Cancelar inscrição</button>`}
-    `;
-  }
-
   if (s.minha?.status === "confirmada") {
     return `
       <span class="status-badge status-confirmada">Você está inscrito</span>
+      ${s.modalidade === "ead" && s.aoVivo && s.link_transmissao ? `<a class="btn-red btn-pequeno" href="${escaparHtml(s.link_transmissao)}" target="_blank" rel="noopener">▶ Assistir no MackPlay</a>` : ""}
       ${s.encerrada ? "" : `<button class="btn-outline btn-pequeno" data-cancelar="${s.minha.inscricao_id}" data-titulo="${titulo}">Cancelar inscrição</button>`}
     `;
   }
@@ -198,11 +297,30 @@ function htmlAcoes(s) {
     `;
   }
 
-  if (s.disponiveis > 0) return `<button class="btn-red btn-pequeno" data-inscrever="${s.id}" data-titulo="${titulo}">Inscrever-se</button>`;
-  if (s.permite_fila) return `<button class="btn-escuro btn-pequeno" data-inscrever="${s.id}" data-titulo="${titulo}">Entrar na fila de espera</button>`;
+  if (s.disponiveis > 0) return `<button class="btn-red" data-inscrever="${s.id}" data-titulo="${titulo}">Inscrever-se</button>`;
+  if (s.permite_fila) return `<button class="btn-escuro" data-inscrever="${s.id}" data-titulo="${titulo}">Entrar na fila de espera</button>`;
   return `<button class="btn-red btn-pequeno" disabled>Vagas esgotadas</button>`;
 }
 
+// Linha de rodapé do card (no lugar do "x% completo" do Moodle)
+function htmlRodapeCard(s) {
+  if (s.modalidade === "ead") {
+    return `<p class="card-rodape-texto">${s.aoVivo ? "● Ao vivo no MackPlay" : `${s.confirmadas} inscrito(s) · vagas ilimitadas`}</p>`;
+  }
+  const pct = Math.min(100, Math.round((s.confirmadas / s.vagas_totais) * 100));
+  const texto = s.encerrada
+    ? "Inscrições encerradas"
+    : s.disponiveis > 0
+      ? (s.disponiveis === 1 ? "1 vaga disponível" : `${s.disponiveis} vagas disponíveis`)
+      : s.permite_fila ? `Lotada — ${s.emFila} na fila` : "Vagas esgotadas";
+  return `
+    <div class="barra-ocupacao fina" title="${s.confirmadas} de ${s.vagas_totais} vagas ocupadas"><div style="width:${pct}%"></div></div>
+    <p class="card-rodape-texto">${texto}</p>`;
+}
+
+// ------------------------------------------------------------
+// Lista de cards
+// ------------------------------------------------------------
 function renderizarCatalogo() {
   const sessoes = filtrarSessoes();
 
@@ -221,34 +339,67 @@ function renderizarCatalogo() {
     return;
   }
 
-  listaCatalogo.innerHTML = sessoes.map((s) => {
-    const ocupacaoPct = Math.min(100, Math.round((s.confirmadas / s.vagas_totais) * 100));
-    const ead = s.modalidade === "ead";
-    return `
-      <article class="sessao-card ${s.minha ? "inscrito" : ""} ${ead ? "ead" : ""}">
-        <div class="sessao-card-topo">
-          <span class="evento-chip">${escaparHtml(s.eventos?.nome)}</span>
-          ${ehOrganizador() ? badgeModalidade(s.modalidade) : ""}
-          ${htmlSituacaoVagas(s)}
-        </div>
+  listaCatalogo.innerHTML = sessoes.map((s) => `
+    <article class="sessao-card ${s.minha ? "inscrito" : ""}" data-abrir-sessao="${s.id}"
+             tabindex="0" role="button" aria-label="Ver detalhes de ${escaparHtml(s.titulo)}">
+      ${htmlCapa(s)}
+      <div class="sessao-card-corpo">
         <h3>${escaparHtml(s.titulo)}</h3>
-        ${s.descricao ? `<p class="sessao-descricao">${escaparHtml(s.descricao)}</p>` : ""}
-        <dl class="sessao-info">
-          <div><dt>Data</dt><dd>${formatarDataComDia(s.data)}</dd></div>
-          <div><dt>Horário</dt><dd>${formatarHorario(s.horario_inicio)} às ${formatarHorario(s.horario_fim)}</dd></div>
-          <div><dt>Local</dt><dd>${escaparHtml(descreverLocalSessao(s))}</dd></div>
-        </dl>
-        ${ead ? `
-        <p class="ocupacao-texto">${s.confirmadas} aluno(s) inscrito(s) · vagas ilimitadas</p>
-        ` : `
-        <div class="barra-ocupacao" title="${s.confirmadas} de ${s.vagas_totais} vagas ocupadas">
-          <div style="width: ${ocupacaoPct}%"></div>
-        </div>
-        <p class="ocupacao-texto">${s.confirmadas} de ${s.vagas_totais} vagas ocupadas</p>`}
-        <div class="sessao-card-acoes">${htmlAcoes(s)}</div>
-      </article>
-    `;
-  }).join("");
+        <p class="sessao-card-evento">${escaparHtml(s.eventos?.nome || "")}</p>
+        ${palestrantesDe(s).length ? `<p class="sessao-card-palestrante">com ${escaparHtml(nomesPalestrantes(s))}</p>` : ""}
+        <p class="sessao-card-quando">${formatarDataComDia(s.data)} · ${formatarHorario(s.horario_inicio)} às ${formatarHorario(s.horario_fim)}</p>
+        <div class="sessao-card-rodape">${htmlRodapeCard(s)}</div>
+      </div>
+    </article>
+  `).join("");
+}
+
+// ------------------------------------------------------------
+// Janela de detalhes (aberta ao clicar no card)
+// ------------------------------------------------------------
+function abrirDetalhes(sessaoId) {
+  const s = sessoesCatalogo.find((x) => x.id === Number(sessaoId));
+  if (!s) return;
+  sessaoAberta = s.id;
+
+  const ead = s.modalidade === "ead";
+  const pct = Math.min(100, Math.round((s.confirmadas / s.vagas_totais) * 100));
+  const endereco = s.espacos?.campus?.endereco;
+
+  abrirModal(`
+    ${htmlCapa(s, { grande: true })}
+    <div class="detalhe-sessao">
+      <span class="evento-chip">${escaparHtml(s.eventos?.nome || "")}</span>
+      <h2>${escaparHtml(s.titulo)}</h2>
+      ${s.descricao ? `<p class="detalhe-descricao">${escaparHtml(s.descricao)}</p>` : ""}
+      ${palestrantesDe(s).length ? `
+        <div class="detalhe-palestrantes">
+          ${palestrantesDe(s).map((p) => `
+            <div class="detalhe-palestrante">
+              <span class="avatar-palestrante" aria-hidden="true">${escaparHtml(iniciais(p.nome))}</span>
+              <div><strong>${escaparHtml(p.nome)}</strong>${p.descricao ? `<small>${escaparHtml(p.descricao)}</small>` : ""}</div>
+            </div>`).join("")}
+        </div>` : ""}
+
+      <dl class="sessao-info detalhe-info">
+        <div><dt>Data</dt><dd>${formatarDataComDia(s.data)}</dd></div>
+        <div><dt>Horário</dt><dd>${formatarHorario(s.horario_inicio)} às ${formatarHorario(s.horario_fim)}</dd></div>
+        <div><dt>Local</dt><dd>${escaparHtml(descreverLocalSessao(s))}</dd></div>
+        ${!ead && endereco ? `<div><dt>Endereço</dt><dd>${escaparHtml(endereco)}</dd></div>` : ""}
+        <div><dt>Modalidade</dt><dd>${ead ? "EaD — TV Mackenzie / MackPlay" : "Presencial"}</dd></div>
+        <div><dt>Vagas</dt><dd>${ead ? `Ilimitadas · ${s.confirmadas} inscrito(s)` : `${s.confirmadas} de ${s.vagas_totais} ocupadas${s.emFila ? ` · ${s.emFila} na fila` : ""}`}</dd></div>
+      </dl>
+
+      ${ead ? "" : `<div class="barra-ocupacao"><div style="width:${pct}%"></div></div>`}
+      <div class="detalhe-situacao">${htmlSituacaoVagas(s)}</div>
+
+      <p class="nota-pequena">${ead
+        ? "Presença: depois da palestra você confirma que assistiu em um formulário; com a presença confirmada, o organizador emite o certificado."
+        : "Presença: no dia, o monitor registra sua presença pelo RA; com a presença confirmada, o organizador emite o certificado."}</p>
+
+      ${ehOrganizador() ? "" : `<div class="sessao-card-acoes detalhe-acoes">${htmlAcoes(s)}</div>`}
+    </div>
+  `, { classe: "modal-sessao", aoFecharModal: () => { sessaoAberta = null; } });
 }
 
 function limparFiltros() {
@@ -268,9 +419,24 @@ export function inicializarCatalogo() {
   document.getElementById("limpar-filtros").addEventListener("click", limparFiltros);
   document.getElementById("atualizar-catalogo").addEventListener("click", () => carregarCatalogo());
 
-  listaCatalogo.addEventListener("click", async (event) => {
+  // Clique (ou Enter/Espaço) no card abre os detalhes
+  listaCatalogo.addEventListener("click", (event) => {
+    const card = event.target.closest("[data-abrir-sessao]");
+    if (card) abrirDetalhes(card.dataset.abrirSessao);
+  });
+  listaCatalogo.addEventListener("keydown", (event) => {
+    const card = event.target.closest("[data-abrir-sessao]");
+    if (card && (event.key === "Enter" || event.key === " ")) {
+      event.preventDefault();
+      abrirDetalhes(card.dataset.abrirSessao);
+    }
+  });
+
+  // Botões da janela de detalhes
+  conteudoModal().addEventListener("click", async (event) => {
     const inscrever = event.target.closest("[data-inscrever]");
     const cancelar = event.target.closest("[data-cancelar]");
+    if (!inscrever && !cancelar) return;
 
     if (inscrever) {
       inscrever.disabled = true;
@@ -283,4 +449,5 @@ export function inicializarCatalogo() {
 
   aoAvisar("eventos-carregados", preencherFiltroEventos);
   aoAvisar("inscricoes-alteradas", () => carregarCatalogo());
+  aoAvisar("aba-ativada", () => fecharModal());
 }

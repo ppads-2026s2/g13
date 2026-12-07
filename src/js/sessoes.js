@@ -37,6 +37,16 @@ const dicaLinkSessao = document.getElementById("dica-link-sessao");
 // Vagas usadas nas transmissões EaD, que não têm limite físico
 const VAGAS_EAD_PADRAO = 100000;
 
+// Imagem opcional do card (bucket público "capas" do Supabase Storage)
+const BUCKET_CAPAS = "capas";
+const TAMANHO_MAX_CAPA = 8 * 1024 * 1024; // arquivo original; é reduzido antes do envio
+const capaPreview = document.getElementById("capa-preview");
+const capaArquivo = document.getElementById("capa-arquivo");
+const capaRemover = document.getElementById("capa-remover");
+let capaAtual = null;     // URL salva na sessão em edição
+let capaNova = null;      // arquivo escolhido agora
+let capaRemovida = false; // o organizador pediu para tirar a imagem
+
 function modalidadeSelecionada() {
   return formSessao.querySelector("input[name='modalidade-sessao']:checked")?.value || "presencial";
 }
@@ -390,6 +400,106 @@ export async function carregarSessoes() {
 }
 
 // ------------------------------------------------------------
+// Imagem do card (opcional)
+// ------------------------------------------------------------
+function mostrarPreviewCapa() {
+  const url = capaNova ? URL.createObjectURL(capaNova) : (capaRemovida ? null : capaAtual);
+  capaPreview.innerHTML = url
+    ? `<img src="${url}" alt="Prévia da imagem do card">`
+    : `<span>Sem imagem — o card usa uma capa colorida automática</span>`;
+  capaPreview.classList.toggle("com-imagem", Boolean(url));
+  capaRemover.hidden = !url;
+}
+
+function definirCapa(url) {
+  capaAtual = url || null;
+  capaNova = null;
+  capaRemovida = false;
+  capaArquivo.value = "";
+  mostrarPreviewCapa();
+}
+
+function escolherCapa() {
+  const arquivo = capaArquivo.files[0];
+  if (!arquivo) return;
+  if (!/^image\/(png|jpeg|webp)$/.test(arquivo.type)) {
+    mostrarMensagem("Escolha uma imagem JPG, PNG ou WebP.", "erro");
+    capaArquivo.value = "";
+    return;
+  }
+  if (arquivo.size > TAMANHO_MAX_CAPA) {
+    mostrarMensagem("A imagem é muito grande (máximo 8 MB).", "erro");
+    capaArquivo.value = "";
+    return;
+  }
+  capaNova = arquivo;
+  capaRemovida = false;
+  mostrarPreviewCapa();
+}
+
+function removerCapa() {
+  capaNova = null;
+  capaRemovida = true;
+  capaArquivo.value = "";
+  mostrarPreviewCapa();
+}
+
+// Reduz a imagem para no máximo 1200 px de largura (JPEG), para o catálogo carregar rápido
+function reduzirImagem(arquivo) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    const url = URL.createObjectURL(arquivo);
+    img.onload = () => {
+      const escala = Math.min(1, 1200 / img.naturalWidth);
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(img.naturalWidth * escala);
+      canvas.height = Math.round(img.naturalHeight * escala);
+      canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+      URL.revokeObjectURL(url);
+      canvas.toBlob((blob) => resolve(blob || arquivo), "image/jpeg", 0.85);
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      resolve(arquivo);
+    };
+    img.src = url;
+  });
+}
+
+function caminhoDaCapa(url) {
+  const marca = `/object/public/${BUCKET_CAPAS}/`;
+  return url && url.includes(marca) ? decodeURIComponent(url.split(marca)[1].split("?")[0]) : null;
+}
+
+// Envia a imagem nova (se houver) e coloca capa_url nos dados da sessão.
+// Devolve false se o envio falhar.
+async function prepararCapa(dados, editando) {
+  if (capaNova) {
+    const imagem = await reduzirImagem(capaNova);
+    const tipo = imagem.type || capaNova.type;
+    const extensao = tipo === "image/png" ? "png" : tipo === "image/webp" ? "webp" : "jpg";
+    const caminho = `sessao_${Date.now()}_${Math.random().toString(36).slice(2, 8)}.${extensao}`;
+    const { error } = await supabase.storage.from(BUCKET_CAPAS).upload(caminho, imagem, { contentType: tipo, upsert: false });
+    if (error) {
+      mostrarMensagem(`Não foi possível enviar a imagem: ${traduzirErro(error)}`, "erro");
+      return false;
+    }
+    dados.capa_url = supabase.storage.from(BUCKET_CAPAS).getPublicUrl(caminho).data.publicUrl;
+  } else if (capaRemovida || !editando) {
+    dados.capa_url = null;
+  }
+  return true;
+}
+
+// Apaga do Storage a imagem antiga que foi trocada ou removida
+async function limparCapaAntiga(dados) {
+  const antiga = caminhoDaCapa(capaAtual);
+  if (antiga && "capa_url" in dados && dados.capa_url !== capaAtual) {
+    await supabase.storage.from(BUCKET_CAPAS).remove([antiga]);
+  }
+}
+
+// ------------------------------------------------------------
 // Editar, limpar, excluir
 // ------------------------------------------------------------
 async function editarSessao(id) {
@@ -423,6 +533,7 @@ async function editarSessao(id) {
   dataSessao.value = data.data;
   inicioSessao.value = formatarHorario(data.horario_inicio);
   fimSessao.value = formatarHorario(data.horario_fim);
+  definirCapa(data.capa_url);
 
   atualizarLimitesSessao();
   atualizarLimiteVagas();
@@ -443,6 +554,7 @@ function limparFormSessao(manterEvento = false) {
   sessaoId.value = "";
   dataOriginalSessao = null;
   filaSessao.checked = true;
+  definirCapa(null);
   tituloFormSessao.textContent = "CADASTRAR SESSÃO";
   cancelarSessao.hidden = true;
 
@@ -609,6 +721,8 @@ async function salvarSessao(event) {
     permite_fila: filaSessao.checked
   };
 
+  if (!(await prepararCapa(dados, editando))) return;
+
   const { error } = editando
     ? await supabase.from("sessoes").update(dados).eq("id", sessaoId.value)
     : await supabase.from("sessoes").insert(dados);
@@ -619,6 +733,8 @@ async function salvarSessao(event) {
     if (error.code === "23P01") await atualizarAgendaEspaco();
     return;
   }
+
+  await limparCapaAntiga(dados);
 
   mostrarMensagem(editando ? "Sessão atualizada com sucesso." : "Sessão agendada com sucesso.");
 
@@ -673,6 +789,8 @@ async function salvarSessaoEad(evento, editando) {
     permite_fila: false
   };
 
+  if (!(await prepararCapa(dados, editando))) return;
+
   const { error } = editando
     ? await supabase.from("sessoes").update(dados).eq("id", sessaoId.value)
     : await supabase.from("sessoes").insert(dados);
@@ -682,6 +800,7 @@ async function salvarSessaoEad(evento, editando) {
     return;
   }
 
+  await limparCapaAntiga(dados);
   mostrarMensagem(editando ? "Transmissão EaD atualizada com sucesso." : "Transmissão EaD agendada com sucesso.");
   limparFormSessao(true);
   avisar("sessoes-alteradas");
@@ -692,6 +811,9 @@ async function salvarSessaoEad(evento, editando) {
 // ------------------------------------------------------------
 export function inicializarSessoes() {
   formSessao.addEventListener("submit", salvarSessao);
+  capaArquivo.addEventListener("change", escolherCapa);
+  capaRemover.addEventListener("click", removerCapa);
+  mostrarPreviewCapa();
   formSessao.querySelectorAll("input[name='modalidade-sessao']").forEach((radio) => {
     radio.addEventListener("change", aplicarModalidadeForm);
   });
