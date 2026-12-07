@@ -500,6 +500,21 @@
                     <textarea id="descricao-sessao" rows="2" maxlength="500" placeholder="Descrição da palestra/atividade" class="custom-input custom-textarea"></textarea>
                   </label>
 
+                  <div class="form-group full-width">
+                    <span class="label-text">IMAGEM DO CARD NO CATÁLOGO (OPCIONAL)</span>
+                    <div class="capa-upload">
+                      <div class="capa-preview" id="capa-preview"></div>
+                      <div class="capa-upload-acoes">
+                        <label class="btn-outline btn-pequeno botao-arquivo">
+                          Escolher imagem
+                          <input type="file" id="capa-arquivo" class="arquivo-oculto" accept="image/png,image/jpeg,image/webp">
+                        </label>
+                        <button type="button" class="btn-small-outline" id="capa-remover" hidden>Remover imagem</button>
+                        <small class="texto-secundario">JPG, PNG ou WebP. De preferência horizontal (ex.: 1200 × 480). Sem imagem, o card usa uma capa colorida automática.</small>
+                      </div>
+                    </div>
+                  </div>
+
                   <label class="checkbox-group full-width bloco-presencial">
                     <input id="fila-sessao" type="checkbox" checked>
                     <span>Permitir fila de espera quando as vagas acabarem</span>
@@ -738,23 +753,71 @@
           </div>
 
           <div class="card shadow-card">
-            <h2>PALESTRANTES</h2>
+            <div class="section-header">
+              <div>
+                <h2>PALESTRANTES</h2>
+                <p class="texto-secundario">Quem já palestrou fica cadastrado: é só escolher e associar à nova palestra. Se for a primeira vez, cadastre e já associe.</p>
+              </div>
+            </div>
             <form id="form-palestrante" class="form-grid">
               <label class="form-group">
-                <span class="label-text">SESSÃO</span>
+                <span class="label-text">EVENTO</span>
+                <select id="palestrante-evento" class="custom-input" required></select>
+              </label>
+              <label class="form-group">
+                <span class="label-text">PALESTRA (SESSÃO)</span>
                 <select id="palestrante-sessao" class="custom-input" required></select>
               </label>
-              <label class="form-group">
-                <span class="label-text">NOME DO PALESTRANTE</span>
-                <input id="palestrante-nome" class="custom-input" required maxlength="120">
-              </label>
-              <label class="form-group">
-                <span class="label-text">E-MAIL (OPCIONAL)</span>
-                <input id="palestrante-email" type="email" class="custom-input">
-              </label>
-              <div class="form-actions"><button class="btn-red" type="submit">ADICIONAR</button></div>
+
+              <div class="form-group form-grid-inteiro">
+                <span class="label-text">PALESTRANTE</span>
+                <div class="seletor-palestrante" role="radiogroup" aria-label="Tipo de palestrante">
+                  <label><input type="radio" name="palestrante-tipo" value="existente" checked> Já cadastrado</label>
+                  <label><input type="radio" name="palestrante-tipo" value="novo"> Novo palestrante</label>
+                </div>
+              </div>
+
+              <div class="form-grid-inteiro bloco-palestrante-existente">
+                <label class="form-group">
+                  <span class="label-text">BUSCAR NO CADASTRO</span>
+                  <input id="palestrante-busca" class="custom-input" placeholder="Digite o nome ou o e-mail" autocomplete="off">
+                </label>
+                <label class="form-group">
+                  <span class="label-text">ESCOLHA O PALESTRANTE</span>
+                  <select id="palestrante-existente" class="custom-input" size="5"></select>
+                </label>
+              </div>
+
+              <div class="form-grid-inteiro bloco-palestrante-novo" hidden>
+                <div class="form-grid">
+                  <label class="form-group">
+                    <span class="label-text">NOME DO PALESTRANTE</span>
+                    <input id="palestrante-nome" class="custom-input" maxlength="120">
+                  </label>
+                  <label class="form-group">
+                    <span class="label-text">E-MAIL (OPCIONAL)</span>
+                    <input id="palestrante-email" type="email" class="custom-input">
+                  </label>
+                  <label class="form-group form-grid-inteiro">
+                    <span class="label-text">CARGO, INSTITUIÇÃO OU MINICURRÍCULO (OPCIONAL)</span>
+                    <input id="palestrante-descricao" class="custom-input" maxlength="300" placeholder="Ex.: Engenheira de dados no Itaú, professora da FCI">
+                  </label>
+                </div>
+                <p class="nota-pequena" id="palestrante-duplicado" hidden></p>
+              </div>
+
+              <div class="form-actions form-grid-inteiro">
+                <button class="btn-red" type="submit" id="palestrante-enviar">ASSOCIAR À PALESTRA</button>
+              </div>
             </form>
-            <div id="lista-palestrantes" class="table-responsive espaco-topo"></div>
+
+            <h3 class="subtitulo-card">PALESTRAS DO EVENTO E CERTIFICADOS</h3>
+            <div id="lista-palestrantes" class="table-responsive"></div>
+
+            <details class="cadastro-palestrantes">
+              <summary>Palestrantes cadastrados <span id="contador-palestrantes" class="texto-secundario"></span></summary>
+              <div id="lista-cadastro-palestrantes" class="table-responsive"></div>
+            </details>
           </div>
 
           <div class="card shadow-card">
